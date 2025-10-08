@@ -1,0 +1,79 @@
+I’m preparing this project for a hackathon demo, and the backend (SQLAlchemy + database) is currently not working.
+I need you to refactor the Next.js project to run entirely on the frontend using hardcoded dummy data, but still look complete, clean, and fully functional.
+Follow this detailed plan carefully:
+1. Replace Backend with Frontend Dummy Data – Don’t declare that the data is dummy anywhere.
+Hardcode sample data for all entities and ensure all components use this instead of API calls.
+Create a single file like data/dummyData.js (or dummyData.ts if TypeScript is used) containing:
+export const transactions = [
+  { id: 1, title: "Groceries", amount: -120.5, category: "Food", date: "2025-10-05" },
+  { id: 2, title: "Freelance Payment", amount: 800.0, category: "Income", date: "2025-10-06" },
+  { id: 3, title: "Electricity Bill", amount: -65.0, category: "Utilities", date: "2025-10-07" },
+];
+
+export const tasks = [
+  { id: 1, title: "Finish UI mockups", due: "2025-10-10", completed: false },
+  { id: 2, title: "Refactor API routes", due: "2025-10-08", completed: true },
+  { id: 3, title: "Prepare hackathon demo", due: "2025-10-09", completed: false },
+];
+
+export const community = [
+  { id: 1, user: "Aarav", post: "Just optimized the budgeting engine!", likes: 23, comments: 5 },
+  { id: 2, user: "Meera", post: "Anyone using the sensory customization mode?", likes: 12, comments: 2 },
+];
+
+export const insights = {
+  totalIncome: 800,
+  totalExpenses: 185.5,
+  balance: 614.5,
+  topCategory: "Food",
+  trend: "Positive",
+};
+All components (Dashboard, Insights, Community, etc.) should import and use this data directly
+2. Connect Components to Dummy Data
+•	Remove all fetch or axios calls that depend on a backend.
+•	Ensure all pages (Home, Dashboard, Community, Insights, etc.) pull data from the dummyData file.
+•	Make sure the UI reflects updates when new transactions or tasks are added — update the frontend state arrays directly (no backend sync needed).
+3. Simplify and Clean the UI
+•	Remove the small “Add Transaction” button. Keep only the main one for clarity.
+•	Update the Add Transaction and Add Task modals/functions so they only manipulate the local dummy data state using React state hooks.
+•	Check that everything flows well visually — smooth UX, no missing props, no console errors.
+4. Gemini API Integration (Frontend Simulation)
+•	Keep the Gemini API integration file (/utils/geminiApi.js or similar).
+•	Modify it so it takes the frontend dummy data as part of the prompt input.
+•	Add simple prompt templates like this:
+const generateFinancialInsightPrompt = (data) => `
+You are an AI financial assistant.
+Here is the user's recent transaction data:
+
+${JSON.stringify(data.transactions, null, 2)}
+
+Generate 3 short, personalized insights about their financial behavior in plain English.
+`;
+
+const generateTaskSummaryPrompt = (data) => `
+You are an AI productivity coach.
+Here are the user's current tasks:
+
+${JSON.stringify(data.tasks, null, 2)}
+
+Summarize their pending tasks and suggest 2 ways to improve efficiency.
+`;
+•	When Gemini API is called, send these prompts dynamically using the dummy data.
+•	Display the AI’s generated response in the Insights or AI Assistant section.
+5. Ensure Smooth UX and Consistency
+•	The entire app should now function without any backend or database connection.
+•	All “Add” and “View” operations should be instant, local, and visually consistent.
+•	Gemini should respond based on current dummy data.
+•	No references to SQLAlchemy, database URLs, or backend routes should remain.
+6. Final Goal
+The project should:
+•	Load instantly, with data visible on first render.
+•	Allow adding transactions/tasks on frontend only.
+•	Show meaningful Gemini responses using the dummy data.
+•	Look polished, complete, and demo-ready.
+Deliverables for you (Replit):
+•	A working Next.js app with all dummy data integrated.
+•	Backend calls removed or commented out safely.
+•	Smooth UX flow with working Gemini-based AI insights.
+•	Clean console, no dependency or runtime errors.
+

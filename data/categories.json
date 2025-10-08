@@ -1,1 +1,42 @@
-[]
+[
+  {
+    "id": "cat_1759966710126",
+    "name": "Food",
+    "parentCategory": null
+  },
+  {
+    "id": "cat_1759966710128",
+    "name": "Transport",
+    "parentCategory": null
+  },
+  {
+    "id": "cat_1759966710128",
+    "name": "Entertainment",
+    "parentCategory": null
+  },
+  {
+    "id": "cat_1759966710129",
+    "name": "Bills",
+    "parentCategory": null
+  },
+  {
+    "id": "cat_1759966710130",
+    "name": "Shopping",
+    "parentCategory": null
+  },
+  {
+    "id": "cat_1759966710130",
+    "name": "Healthcare",
+    "parentCategory": null
+  },
+  {
+    "id": "cat_1759966710131",
+    "name": "Fitness",
+    "parentCategory": null
+  },
+  {
+    "id": "cat_1759966710131",
+    "name": "Other",
+    "parentCategory": null
+  }
+]
