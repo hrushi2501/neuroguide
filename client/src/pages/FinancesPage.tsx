@@ -25,6 +25,7 @@ export default function FinancesPage() {
     amount: "",
     category: "Food",
     date: new Date().toISOString().split('T')[0],
+    type: "expense" as "income" | "expense",
   });
 
   useEffect(() => {
@@ -41,28 +42,37 @@ export default function FinancesPage() {
       return;
     }
 
-    const newTx = localStorageManager.addTransaction({
+    const amount = parseFloat(newTransaction.amount);
+    const signedAmount = newTransaction.type === "expense" 
+      ? (amount > 0 ? -amount : amount)
+      : Math.abs(amount);
+
+    localStorageManager.addTransaction({
       userId: user?.id || "demo",
       merchant: newTransaction.merchant,
-      amount: newTransaction.amount,
+      amount: signedAmount.toString(),
       category: newTransaction.category,
       date: new Date(newTransaction.date),
       currency: "USD",
     });
 
-    setTransactions([newTx, ...localStorageManager.getTransactions()]);
+    setTransactions(localStorageManager.getTransactions());
     setNewTransaction({
       merchant: "",
       amount: "",
       category: "Food",
       date: new Date().toISOString().split('T')[0],
+      type: "expense",
     });
     setShowAddForm(false);
     toast({ title: "Transaction added successfully" });
   };
 
   // Calculate financial summary
-  const totalExpenses = transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+  const totalExpenses = transactions.reduce((sum, t) => {
+    const amount = parseFloat(t.amount);
+    return sum + (amount < 0 ? Math.abs(amount) : 0);
+  }, 0);
   const monthlyIncome = parseFloat(profile?.baselineIncome || "0");
   const balance = monthlyIncome - totalExpenses;
 
@@ -97,6 +107,21 @@ export default function FinancesPage() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <Label htmlFor="type">Type</Label>
+                <Select
+                  value={newTransaction.type}
+                  onValueChange={(value: "income" | "expense") => setNewTransaction({ ...newTransaction, type: value })}
+                >
+                  <SelectTrigger id="type" data-testid="select-transaction-type">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="expense">Expense</SelectItem>
+                    <SelectItem value="income">Income</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <div>
                 <Label htmlFor="merchant">Merchant</Label>
                 <Input
@@ -134,6 +159,7 @@ export default function FinancesPage() {
                     <SelectItem value="Entertainment">Entertainment</SelectItem>
                     <SelectItem value="Bills">Bills</SelectItem>
                     <SelectItem value="Shopping">Shopping</SelectItem>
+                    <SelectItem value="Income">Income</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

@@ -57,7 +57,13 @@ class LocalStorageManager {
   }
 
   getProfile(): Profile | null {
-    return this.getItem<Profile | null>(STORAGE_KEYS.PROFILE, null);
+    const profile = this.getItem<Profile | null>(STORAGE_KEYS.PROFILE, null);
+    if (!profile) return null;
+    return {
+      ...profile,
+      createdAt: profile.createdAt ? new Date(profile.createdAt) : new Date(),
+      updatedAt: profile.updatedAt ? new Date(profile.updatedAt) : new Date(),
+    };
   }
 
   setProfile(profile: Profile): void {
@@ -73,7 +79,13 @@ class LocalStorageManager {
   }
 
   getSettings(): Settings | null {
-    return this.getItem<Settings | null>(STORAGE_KEYS.SETTINGS, null);
+    const settings = this.getItem<Settings | null>(STORAGE_KEYS.SETTINGS, null);
+    if (!settings) return null;
+    return {
+      ...settings,
+      createdAt: settings.createdAt ? new Date(settings.createdAt) : new Date(),
+      updatedAt: settings.updatedAt ? new Date(settings.updatedAt) : new Date(),
+    };
   }
 
   setSettings(settings: Settings): void {
@@ -89,7 +101,10 @@ class LocalStorageManager {
   }
 
   getTransactions(): Transaction[] {
-    return this.getItem<Transaction[]>(STORAGE_KEYS.TRANSACTIONS, []);
+    const transactions = this.getItem<Transaction[]>(STORAGE_KEYS.TRANSACTIONS, []);
+    return transactions
+      .map(t => ({ ...t, date: new Date(t.date), createdAt: t.createdAt ? new Date(t.createdAt) : new Date() }))
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }
 
   setTransactions(transactions: Transaction[]): void {
@@ -113,7 +128,12 @@ class LocalStorageManager {
   }
 
   getTasks(): Task[] {
-    return this.getItem<Task[]>(STORAGE_KEYS.TASKS, []);
+    const tasks = this.getItem<Task[]>(STORAGE_KEYS.TASKS, []);
+    return tasks.map(t => ({
+      ...t,
+      createdAt: t.createdAt ? new Date(t.createdAt) : null,
+      dueDate: t.dueDate ? new Date(t.dueDate) : null,
+    }));
   }
 
   setTasks(tasks: Task[]): void {
@@ -147,7 +167,11 @@ class LocalStorageManager {
   }
 
   getEmergencyContacts(): EmergencyContact[] {
-    return this.getItem<EmergencyContact[]>(STORAGE_KEYS.EMERGENCY_CONTACTS, []);
+    const contacts = this.getItem<EmergencyContact[]>(STORAGE_KEYS.EMERGENCY_CONTACTS, []);
+    return contacts.map(c => ({
+      ...c,
+      createdAt: c.createdAt ? new Date(c.createdAt) : null,
+    }));
   }
 
   setEmergencyContacts(contacts: EmergencyContact[]): void {
@@ -169,7 +193,13 @@ class LocalStorageManager {
   }
 
   getCommunityPosts(): CommunityPost[] {
-    return this.getItem<CommunityPost[]>(STORAGE_KEYS.COMMUNITY_POSTS, []);
+    const posts = this.getItem<CommunityPost[]>(STORAGE_KEYS.COMMUNITY_POSTS, []);
+    return posts
+      .map(p => ({
+        ...p,
+        createdAt: p.createdAt ? new Date(p.createdAt) : null,
+      }))
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
   }
 
   setCommunityPosts(posts: CommunityPost[]): void {

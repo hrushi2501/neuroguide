@@ -62,7 +62,16 @@ export function TransactionList({ transactions, onAddTransaction }: TransactionL
                 )}
               </div>
               <div className="text-right ml-4">
-                <p className="font-semibold text-chart-3">-${parseFloat(String(transaction.amount)).toFixed(2)}</p>
+                {(() => {
+                  const amount = typeof transaction.amount === 'string' ? parseFloat(transaction.amount) : transaction.amount;
+                  const absAmount = Math.abs(amount);
+                  const isExpense = amount < 0;
+                  return (
+                    <p className={`font-semibold ${isExpense ? 'text-chart-3' : 'text-green-600'}`}>
+                      {isExpense ? '-' : '+'}${absAmount.toFixed(2)}
+                    </p>
+                  );
+                })()}
               </div>
             </div>
           ))}
