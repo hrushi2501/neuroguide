@@ -92,8 +92,13 @@ export class MemoryStorage implements IStorage {
   async createSettings(settingsData: InsertSettings): Promise<Settings> {
     const newSettings: Settings = {
       id: `settings_${Date.now()}`,
-      ...settingsData,
-      notificationPrefs: settingsData.notificationPrefs || null,
+      userId: settingsData.userId,
+      fontSize: settingsData.fontSize ?? null,
+      fontStyle: settingsData.fontStyle ?? null,
+      density: settingsData.density ?? null,
+      theme: settingsData.theme ?? null,
+      motionPref: settingsData.motionPref ?? null,
+      notificationPrefs: settingsData.notificationPrefs ?? null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
