@@ -51,9 +51,9 @@ export default function Onboarding() {
 
       // Add sample transactions for demo
       const sampleTransactions = [
-        { merchant: "Whole Foods", amount: "87.50", category: "Food", date: new Date().toISOString() },
-        { merchant: "Uber", amount: "24.30", category: "Transport", date: new Date(Date.now() - 86400000).toISOString() },
-        { merchant: "Netflix", amount: "15.99", category: "Entertainment", date: new Date(Date.now() - 172800000).toISOString() },
+        { merchant: "Whole Foods", amount: "87.50", category: "Food", date: new Date() },
+        { merchant: "Uber", amount: "24.30", category: "Transport", date: new Date(Date.now() - 86400000) },
+        { merchant: "Netflix", amount: "15.99", category: "Entertainment", date: new Date(Date.now() - 172800000) },
       ];
 
       for (const tx of sampleTransactions) {

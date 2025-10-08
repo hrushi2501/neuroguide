@@ -8,6 +8,21 @@ FinGuide is a neurodivergent-first fintech web application designed to help user
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Updates (October 2025)
+
+### Bug Fixes
+- **FIXED**: Onboarding error - Transaction date validation now accepts both Date objects and ISO strings using z.coerce.date()
+- **FIXED**: apiRequest parameter order corrected (url, method, data)
+- **FIXED**: Auth system now uses consistent user IDs across all endpoints
+- **FIXED**: All LSP errors resolved, code compiles without errors
+
+### New Features
+- Created comprehensive database schema (db/schema.sql) with PostgreSQL support and RLS policies
+- Added database migration helper (server/db.ts) with session GUC support for encryption
+- Implemented in-memory storage as default (database optional)
+- Added comprehensive README.md with local setup instructions for running from downloaded ZIP
+- All end-to-end tests passing successfully
+
 ## System Architecture
 
 ### Frontend Architecture
