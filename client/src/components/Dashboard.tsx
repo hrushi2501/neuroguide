@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Header } from "./Header";
 import { NavigationTabs } from "./NavigationTabs";
 import { FinanceSummaryCard } from "./FinanceSummaryCard";
@@ -13,45 +13,96 @@ import { PanicOverlay } from "./PanicOverlay";
 import { ChatbotWidget } from "./ChatbotWidget";
 import { UIModeSelector } from "./UIModeSelector";
 import { useTheme } from "@/lib/theme-provider";
+import { useAuth } from "@/lib/auth";
+import { useQuery } from "@tanstack/react-query";
+import type { Transaction, Task, EmergencyContact } from "@shared/schema";
 
 export function Dashboard() {
   const [activeTab, setActiveTab] = useState("home");
   const [panicOverlayOpen, setPanicOverlayOpen] = useState(false);
-  const { uiMode } = useTheme();
+  const [stressDetected, setStressDetected] = useState(false);
+  const { uiMode, setUIMode } = useTheme();
+  const { user } = useAuth();
 
-  // Mock data
-  const tasks = [
-    { id: "1", title: "Review monthly budget", completed: true },
-    { id: "2", title: "Pay electricity bill", completed: false },
-    { id: "3", title: "Update savings goal", completed: false },
-    { id: "4", title: "Check transaction categories", completed: false },
-  ];
+  // Fetch real data
+  const { data: transactions = [] } = useQuery<Transaction[]>({
+    queryKey: ["/api/transactions", { userId: user?.id, limit: 10 }],
+    enabled: !!user?.id,
+  });
 
-  const transactions = [
-    { id: "1", date: new Date(2025, 9, 7), merchant: "Whole Foods", amount: 87.50, category: "Food", note: "Weekly groceries" },
-    { id: "2", date: new Date(2025, 9, 6), merchant: "Uber", amount: 24.30, category: "Transport" },
-    { id: "3", date: new Date(2025, 9, 5), merchant: "Netflix", amount: 15.99, category: "Entertainment" },
-    { id: "4", date: new Date(2025, 9, 4), merchant: "Electric Company", amount: 120.00, category: "Bills" },
-  ];
+  const { data: tasks = [] } = useQuery<Task[]>({
+    queryKey: ["/api/tasks", { userId: user?.id }],
+    enabled: !!user?.id,
+  });
 
+  const { data: emergencyContacts = [] } = useQuery<EmergencyContact[]>({
+    queryKey: ["/api/emergency-contacts", { userId: user?.id }],
+    enabled: !!user?.id,
+  });
+
+  // Auto-switch to simplify mode when stress is detected
+  useEffect(() => {
+    if (stressDetected && uiMode !== "simplify") {
+      setUIMode("simplify");
+    }
+  }, [stressDetected, uiMode, setUIMode]);
+
+  // Calculate finance summary
+  const balance = 5420; // Would come from profile/aggregated data
+  const income = 3500;
+  const expenses = transactions
+    .slice(0, 30)
+    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+  const trend = expenses < income * 0.7 ? "up" : "down";
+
+  // Format tasks for display
+  const formattedTasks = tasks.map(t => ({
+    id: t.id,
+    title: t.title,
+    completed: t.status === "done"
+  }));
+
+  // Format transactions for display
+  const formattedTransactions = transactions.map(t => ({
+    id: t.id,
+    date: new Date(t.date),
+    merchant: t.merchant,
+    amount: parseFloat(t.amount),
+    category: t.category || "Other",
+    note: t.note || undefined
+  }));
+
+  // Generate forecast data
   const forecastData = [
     { month: "May", spending: 1800 },
     { month: "Jun", spending: 2100 },
     { month: "Jul", spending: 1950 },
     { month: "Aug", spending: 2200 },
-    { month: "Sep", spending: 2080 },
-    { month: "Oct", spending: 0, forecast: 2150 },
+    { month: "Sep", spending: expenses },
+    { month: "Oct", spending: 0, forecast: Math.round(expenses * 1.05) },
   ];
 
+  // Generate heatmap data
   const generateHeatmapDays = () => {
     const days = [];
+    const dailySpending: { [key: number]: number } = {};
+    
+    transactions.forEach(t => {
+      const day = new Date(t.date).getDate();
+      dailySpending[day] = (dailySpending[day] || 0) + parseFloat(t.amount);
+    });
+    
     for (let i = 1; i <= 31; i++) {
-      const amount = Math.random() * 150;
-      days.push({ date: i, amount, isOverBudget: amount > 100 });
+      days.push({
+        date: i,
+        amount: dailySpending[i] || 0,
+        isOverBudget: (dailySpending[i] || 0) > 100
+      });
     }
     return days;
   };
 
+  // Static community posts
   const communityPosts = [
     {
       id: "1",
@@ -71,12 +122,6 @@ export function Dashboard() {
     },
   ];
 
-  const emergencyContacts = [
-    { id: "1", name: "Dr. Sarah Johnson", relation: "Therapist", phone: "+1-555-0123", email: "sarah@therapy.com" },
-    { id: "2", name: "Mom", relation: "Family", phone: "+1-555-0456" },
-    { id: "3", name: "Crisis Hotline", relation: "24/7 Support", phone: "1-800-273-8255" },
-  ];
-
   const showSimplified = uiMode === "simplify";
 
   return (
@@ -91,24 +136,26 @@ export function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Row 1 */}
-          <FinanceSummaryCard balance={5420} income={3500} expenses={2080} trend="up" />
-          <TaskOverviewCard tasks={tasks} />
+          <FinanceSummaryCard balance={balance} income={income} expenses={expenses} trend={trend} />
+          <TaskOverviewCard tasks={formattedTasks.length > 0 ? formattedTasks : [
+            { id: "1", title: "Review monthly budget", completed: false },
+            { id: "2", title: "Pay electricity bill", completed: false },
+          ]} />
           <AIAssistantCard 
             lastMessage="Your grocery spending is 15% higher than last month. Would you like tips?"
             onOpenChat={() => console.log("Open chat")}
           />
 
-          {/* Row 2 - Conditional based on UI mode */}
           {!showSimplified && (
             <>
-              <TransactionList transactions={transactions} />
+              <TransactionList transactions={formattedTransactions.length > 0 ? formattedTransactions.slice(0, 4) : [
+                { id: "1", date: new Date(), merchant: "Sample Store", amount: 50, category: "Shopping" }
+              ]} />
               <BudgetForecast data={forecastData} />
               <SpendingHeatmap month="October 2025" days={generateHeatmapDays()} dailyBudget={70} />
             </>
           )}
 
-          {/* Row 3 - Only in visual mode */}
           {uiMode === "visual" && (
             <div className="lg:col-span-3">
               <CommunityFeed posts={communityPosts} />
@@ -121,9 +168,13 @@ export function Dashboard() {
       <PanicOverlay 
         open={panicOverlayOpen} 
         onClose={() => setPanicOverlayOpen(false)}
-        contacts={emergencyContacts}
+        contacts={emergencyContacts.map(c => ({
+          ...c,
+          email: c.email || undefined,
+          methodPreference: c.methodPreference || undefined
+        }))}
       />
-      <ChatbotWidget />
+      <ChatbotWidget onStressDetected={setStressDetected} />
     </div>
   );
 }

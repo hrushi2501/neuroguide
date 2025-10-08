@@ -3,6 +3,8 @@ import { Bot, X, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { useAuth } from "@/lib/auth";
+import { apiRequest } from "@/lib/queryClient";
 
 interface Message {
   id: string;
@@ -10,30 +12,57 @@ interface Message {
   content: string;
 }
 
-export function ChatbotWidget() {
+interface ChatbotWidgetProps {
+  onStressDetected?: (detected: boolean) => void;
+}
+
+export function ChatbotWidget({ onStressDetected }: ChatbotWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     { id: "1", role: "assistant", content: "Hello! I'm your AI financial assistant. How can I help you today?" }
   ]);
   const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { user } = useAuth();
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const handleSend = async () => {
+    if (!input.trim() || isLoading || !user) return;
     
     const userMessage: Message = { id: Date.now().toString(), role: "user", content: input };
-    setMessages([...messages, userMessage]);
-    console.log("User message:", input);
+    setMessages(prev => [...prev, userMessage]);
+    setInput("");
+    setIsLoading(true);
     
-    setTimeout(() => {
+    try {
+      const response: any = await apiRequest("/api/chat", "POST", {
+        userId: user.id,
+        message: input,
+        conversationHistory: messages
+      });
+
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: "I'm analyzing your request. In a full version, I would provide personalized financial advice based on your spending patterns."
+        content: response.response
       };
+      
       setMessages(prev => [...prev, aiResponse]);
-    }, 1000);
-    
-    setInput("");
+      
+      // Notify parent if stress detected
+      if (response.stressDetected && onStressDetected) {
+        onStressDetected(true);
+      }
+    } catch (error) {
+      console.error("Chat error:", error);
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: "I'm having trouble connecting right now. Let me know how else I can help!"
+      };
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   if (!isOpen) {
@@ -85,19 +114,28 @@ export function ChatbotWidget() {
             </div>
           </div>
         ))}
+        {isLoading && (
+          <div className="flex justify-start">
+            <div className="bg-muted rounded-lg p-3">
+              <p className="text-sm text-muted-foreground">Thinking...</p>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="p-4 border-t flex gap-2">
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          onKeyPress={(e) => e.key === "Enter" && handleSend()}
+          onKeyPress={(e) => e.key === "Enter" && !isLoading && handleSend()}
           placeholder="Ask about your finances..."
+          disabled={isLoading}
           data-testid="input-chat-message"
         />
         <Button 
           size="icon" 
           onClick={handleSend}
+          disabled={isLoading || !input.trim()}
           data-testid="button-send-message"
         >
           <Send className="h-4 w-4" />

@@ -7,7 +7,8 @@ interface EmergencyContact {
   name: string;
   relation: string;
   phone: string;
-  email?: string;
+  email?: string | undefined;
+  methodPreference?: string | undefined;
 }
 
 interface PanicOverlayProps {
