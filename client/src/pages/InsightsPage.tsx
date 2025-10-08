@@ -1,12 +1,30 @@
 import { useAuth } from "@/lib/auth";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
 import { SpendingHeatmap } from "@/components/SpendingHeatmap";
-import { TrendingUp } from "lucide-react";
+import { AIInsightBox } from "@/components/AIInsightBox";
+import { TrendingUp, RotateCcw } from "lucide-react";
+import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 export default function InsightsPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   
   const { data: transactions = [] } = useQuery<any[]>({
     queryKey: ["/api/transactions", user?.id],
@@ -16,6 +34,34 @@ export default function InsightsPage() {
   const { data: profile } = useQuery<any>({
     queryKey: ["/api/profile", user?.id],
     enabled: !!user?.id,
+  });
+
+  // Reset demo data mutation
+  const resetMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("/api/data/reset", "POST");
+    },
+    onSuccess: () => {
+      // Invalidate all relevant queries to refetch data
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/insights"] });
+      
+      setIsDialogOpen(false);
+      
+      toast({
+        title: "Demo Data Reset",
+        description: "All demo data has been successfully reset with fresh sample data.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Reset Failed",
+        description: "Failed to reset demo data. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   // Calculate category spending for pie chart
@@ -71,10 +117,43 @@ export default function InsightsPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div>
-        <h1 className="text-3xl font-bold">Insights</h1>
-        <p className="text-muted-foreground">Visual analytics and spending patterns</p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">Insights</h1>
+          <p className="text-muted-foreground">Visual analytics and spending patterns</p>
+        </div>
+        
+        <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <AlertDialogTrigger asChild>
+            <Button variant="outline" data-testid="button-reset-demo-data">
+              <RotateCcw className="h-4 w-4 mr-2" />
+              Reset Demo Data
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Reset Demo Data?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will reset all demo data including transactions, tasks, and profile information. 
+                Fresh sample data will be generated. This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel data-testid="button-cancel-reset">Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => resetMutation.mutate()}
+                disabled={resetMutation.isPending}
+                data-testid="button-confirm-reset"
+              >
+                {resetMutation.isPending ? "Resetting..." : "Reset Data"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
+
+      {/* AI Insight Box - Prominently at top */}
+      <AIInsightBox />
 
       {/* 2-Column Layout: Pie Chart + Top 5 Purchases */}
       <div className="grid gap-6 lg:grid-cols-2">

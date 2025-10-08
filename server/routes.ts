@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { categorizeTransaction, initializeCategories } from "./lib/categorizer";
 import { insertTransactionSchema, insertTaskSchema, insertPanicEventSchema, insertProfileSchema, insertEmergencyContactSchema, insertSettingsSchema } from "@shared/schema";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { generateSpendingInsights } from "./ml-insights";
 
 // Initialize Gemini AI
 const genAI = process.env.GEMINI_API_KEY 
@@ -315,6 +316,28 @@ User question: ${message}`;
     } catch (error) {
       console.error("Error fetching community posts:", error);
       res.status(500).json({ error: "Failed to fetch community posts" });
+    }
+  });
+
+  // ML Insights route
+  app.get("/api/insights/:userId", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      
+      if (!userId) {
+        return res.status(400).json({ error: "userId is required" });
+      }
+      
+      // Get user's transactions for analysis
+      const transactions = await storage.getTransactions(userId, 100);
+      
+      // Generate insights using ML service
+      const insights = generateSpendingInsights(transactions);
+      
+      res.json(insights);
+    } catch (error) {
+      console.error("Error generating insights:", error);
+      res.status(500).json({ error: "Failed to generate insights" });
     }
   });
 
