@@ -69,7 +69,7 @@ export function ChatbotWidget({ onStressDetected }: ChatbotWidgetProps) {
     return (
       <Button
         size="icon"
-        className="fixed bottom-6 left-6 w-14 h-14 rounded-full shadow-lg z-50"
+        className="fixed bottom-6 right-6 w-14 h-14 rounded-full shadow-lg z-50"
         onClick={() => setIsOpen(true)}
         data-testid="button-open-chatbot"
         aria-label="Open AI assistant"
@@ -80,7 +80,7 @@ export function ChatbotWidget({ onStressDetected }: ChatbotWidgetProps) {
   }
 
   return (
-    <Card className="fixed bottom-6 left-6 w-96 h-[500px] shadow-xl z-50 flex flex-col" data-testid="widget-chatbot">
+    <Card className="fixed bottom-6 right-6 w-96 h-[500px] shadow-xl z-50 flex flex-col" data-testid="widget-chatbot">
       <div className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2">
           <Bot className="h-5 w-5 text-primary" />

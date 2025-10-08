@@ -1,0 +1,83 @@
+import { ReactNode } from "react";
+import { Link, useLocation } from "wouter";
+import { Home, DollarSign, BarChart3, CheckSquare, Users, Settings as SettingsIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Header } from "./Header";
+import { PanicButton } from "./PanicButton";
+import { PanicOverlay } from "./PanicOverlay";
+import { ChatbotWidget } from "./ChatbotWidget";
+import { useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { useQuery } from "@tanstack/react-query";
+
+interface AppLayoutProps {
+  children: ReactNode;
+}
+
+export function AppLayout({ children }: AppLayoutProps) {
+  const [location] = useLocation();
+  const { user } = useAuth();
+  const [panicOverlayOpen, setPanicOverlayOpen] = useState(false);
+  const [stressDetected, setStressDetected] = useState(false);
+
+  const { data: emergencyContacts = [] } = useQuery<any[]>({
+    queryKey: ["/api/emergency-contacts", user?.id],
+    enabled: !!user?.id,
+  });
+
+  const navItems = [
+    { path: "/home", label: "Home", icon: Home },
+    { path: "/finances", label: "Finances", icon: DollarSign },
+    { path: "/insights", label: "Insights", icon: BarChart3 },
+    { path: "/tasks", label: "Tasks", icon: CheckSquare },
+    { path: "/community", label: "Community", icon: Users },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      
+      {/* Navigation Bar */}
+      <nav className="border-b">
+        <div className="container mx-auto px-6">
+          <div className="flex gap-2">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = location === item.path;
+              return (
+                <Link key={item.path} href={item.path}>
+                  <Button
+                    variant={isActive ? "default" : "ghost"}
+                    className="gap-2"
+                    data-testid={`nav-${item.label.toLowerCase()}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </Button>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <main className="container mx-auto px-6 py-8">
+        {children}
+      </main>
+
+      {/* Fixed Components */}
+      <PanicButton onClick={() => setPanicOverlayOpen(true)} />
+      <PanicOverlay 
+        open={panicOverlayOpen} 
+        onClose={() => setPanicOverlayOpen(false)}
+        contacts={emergencyContacts.map(c => ({
+          ...c,
+          email: c.email || undefined,
+          methodPreference: c.methodPreference || undefined
+        }))}
+      />
+      <ChatbotWidget onStressDetected={setStressDetected} />
+    </div>
+  );
+}

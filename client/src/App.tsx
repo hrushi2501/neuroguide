@@ -1,11 +1,16 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme-provider";
 import { AuthProvider, useAuth } from "@/lib/auth";
-import Home from "@/pages/Home";
+import { AppLayout } from "@/components/AppLayout";
+import HomePage from "@/pages/HomePage";
+import FinancesPage from "@/pages/FinancesPage";
+import InsightsPage from "@/pages/InsightsPage";
+import TasksPage from "@/pages/TasksPage";
+import CommunityPage from "@/pages/CommunityPage";
 import Onboarding from "@/pages/Onboarding";
 import NotFound from "@/pages/not-found";
 
@@ -16,14 +21,25 @@ function Router() {
     return <div className="min-h-screen bg-background flex items-center justify-center">Loading...</div>;
   }
 
+  if (!user) {
+    return <Onboarding />;
+  }
+
   return (
-    <Switch>
-      <Route path="/">
-        {user ? <Home /> : <Onboarding />}
-      </Route>
-      <Route path="/onboarding" component={Onboarding} />
-      <Route component={NotFound} />
-    </Switch>
+    <AppLayout>
+      <Switch>
+        <Route path="/">
+          <Redirect to="/home" />
+        </Route>
+        <Route path="/home" component={HomePage} />
+        <Route path="/finances" component={FinancesPage} />
+        <Route path="/insights" component={InsightsPage} />
+        <Route path="/tasks" component={TasksPage} />
+        <Route path="/community" component={CommunityPage} />
+        <Route path="/onboarding" component={Onboarding} />
+        <Route component={NotFound} />
+      </Switch>
+    </AppLayout>
   );
 }
 
