@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { localStorageManager } from "@/lib/localStorage";
 
 interface User {
   id: string;
@@ -23,6 +24,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const storedUser = localStorage.getItem("finguide_user");
     if (storedUser) {
       setUser(JSON.parse(storedUser));
+    } else {
+      const profile = localStorageManager.getProfile();
+      if (profile) {
+        const demoUser = {
+          id: profile.userId,
+          username: profile.username,
+        };
+        setUser(demoUser);
+        localStorage.setItem("finguide_user", JSON.stringify(demoUser));
+      }
     }
     setIsLoading(false);
   }, []);

@@ -8,7 +8,7 @@ interface Transaction {
   id: string;
   date: Date;
   merchant: string;
-  amount: number;
+  amount: string | number;
   category: string;
   note?: string;
 }
@@ -62,7 +62,7 @@ export function TransactionList({ transactions, onAddTransaction }: TransactionL
                 )}
               </div>
               <div className="text-right ml-4">
-                <p className="font-semibold text-chart-3">-${transaction.amount.toFixed(2)}</p>
+                <p className="font-semibold text-chart-3">-${parseFloat(String(transaction.amount)).toFixed(2)}</p>
               </div>
             </div>
           ))}

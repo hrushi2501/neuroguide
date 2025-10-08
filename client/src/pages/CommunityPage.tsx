@@ -1,42 +1,43 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
-import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { MessageSquare, ThumbsUp } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { localStorageManager } from "@/lib/localStorage";
+import type { CommunityPost } from "@shared/schema";
 
 export default function CommunityPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [newPost, setNewPost] = useState("");
+  const [posts, setPosts] = useState<CommunityPost[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const { data: posts = [] } = useQuery<any[]>({
-    queryKey: ["/api/community"],
-  });
-
-  const createPost = useMutation({
-    mutationFn: async (content: string) => {
-      return apiRequest("/api/community", "POST", {
-        userId: user?.id || "anonymous",
-        content,
-        anonymous: true,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/community"] });
-      setNewPost("");
-      toast({ title: "Post shared with the community!" });
-    },
-  });
+  useEffect(() => {
+    const postData = localStorageManager.getCommunityPosts();
+    setPosts(postData);
+    setIsLoading(false);
+  }, []);
 
   const handlePost = () => {
     if (!newPost.trim()) return;
-    createPost.mutate(newPost);
+
+    const newPostData = localStorageManager.addCommunityPost({
+      userId: user?.id || null,
+      content: newPost,
+    });
+
+    setPosts([newPostData, ...localStorageManager.getCommunityPosts()]);
+    setNewPost("");
+    toast({ title: "Post shared with the community!" });
   };
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center h-64">Loading...</div>;
+  }
 
   return (
     <div className="space-y-6">
@@ -62,7 +63,7 @@ export default function CommunityPage() {
             <p className="text-xs text-muted-foreground">Your posts are anonymous</p>
             <Button
               onClick={handlePost}
-              disabled={createPost.isPending || !newPost.trim()}
+              disabled={!newPost.trim()}
               data-testid="button-create-post"
             >
               Post
@@ -86,23 +87,23 @@ export default function CommunityPage() {
                 <div className="flex gap-4">
                   <Avatar>
                     <AvatarFallback>
-                      {post.anonymous ? "?" : (post.userId?.[0]?.toUpperCase() || "U")}
+                      {!post.userId ? "?" : (post.userId[0]?.toUpperCase() || "U")}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 space-y-2">
                     <div className="flex items-center justify-between">
                       <p className="font-medium">
-                        {post.anonymous ? "Anonymous" : `User ${post.userId?.slice(0, 6)}`}
+                        {!post.userId ? "Anonymous" : `User ${post.userId.slice(0, 6)}`}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {new Date(post.createdAt).toLocaleDateString()}
+                        {post.createdAt ? new Date(post.createdAt).toLocaleDateString() : "Just now"}
                       </p>
                     </div>
                     <p className="text-sm">{post.content}</p>
                     <div className="flex gap-4 pt-2">
                       <Button variant="ghost" size="sm" className="gap-2">
                         <ThumbsUp className="h-4 w-4" />
-                        <span className="text-xs">{post.likes || 0}</span>
+                        <span className="text-xs">{post.likesCount || 0}</span>
                       </Button>
                       <Button variant="ghost" size="sm" className="gap-2">
                         <MessageSquare className="h-4 w-4" />

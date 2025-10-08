@@ -1,52 +1,26 @@
-import { useAuth } from "@/lib/auth";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, TrendingUp, TrendingDown, Minus, Lightbulb, Brain, Target } from "lucide-react";
-import { useEffect, useState } from "react";
-
-interface InsightData {
-  summary: string;
-  trend: "increasing" | "decreasing" | "stable";
-  suggestions: string[];
-  predictions: {
-    nextWeek: number;
-    confidence: number;
-  };
-  patterns: string[];
-}
+import { localStorageManager } from "@/lib/localStorage";
+import { generateSpendingInsights, type InsightData } from "@/lib/mlInsights";
+import type { Transaction } from "@shared/schema";
 
 export function AIInsightBox() {
-  const { user } = useAuth();
   const [showLoader, setShowLoader] = useState(true);
+  const [insights, setInsights] = useState<InsightData | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
 
-  const { data: insights, isLoading, refetch } = useQuery<InsightData>({
-    queryKey: ["/api/insights", user?.id],
-    enabled: !!user?.id,
-  });
-
-  // Also fetch transactions to trigger refetch when they change
-  const { data: transactions } = useQuery<any[]>({
-    queryKey: ["/api/transactions", user?.id],
-    enabled: !!user?.id,
-  });
-
-  // Show loading animation for 1-2 seconds even if data loads quickly
   useEffect(() => {
-    if (!isLoading && insights) {
-      const timer = setTimeout(() => setShowLoader(false), 1200);
-      return () => clearTimeout(timer);
-    } else {
-      setShowLoader(true);
-    }
-  }, [isLoading, insights]);
-
-  // Refetch insights when transactions change
-  useEffect(() => {
-    if (transactions) {
-      refetch();
-    }
-  }, [transactions, refetch]);
+    const transactionData = localStorageManager.getTransactions();
+    setTransactions(transactionData);
+    
+    const insightData = generateSpendingInsights(transactionData);
+    setInsights(insightData);
+    
+    const timer = setTimeout(() => setShowLoader(false), 1200);
+    return () => clearTimeout(timer);
+  }, []);
 
   const getTrendIcon = () => {
     if (!insights) return null;
@@ -89,7 +63,7 @@ export function AIInsightBox() {
         )}
       </CardHeader>
       <CardContent>
-        {showLoader || isLoading ? (
+        {showLoader ? (
           <div className="flex flex-col items-center justify-center py-8 space-y-3" data-testid="loading-insights">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground">Syncing AI insights...</p>

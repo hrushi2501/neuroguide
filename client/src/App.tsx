@@ -1,4 +1,5 @@
 import { Switch, Route, Redirect } from "wouter";
+import { useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -14,6 +15,7 @@ import CommunityPage from "@/pages/CommunityPage";
 import Onboarding from "@/pages/Onboarding";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/not-found";
+import { initializeDemoData } from "@/lib/demoData";
 
 function Router() {
   const { user, isLoading } = useAuth();
@@ -53,6 +55,10 @@ function Router() {
 }
 
 function App() {
+  useEffect(() => {
+    initializeDemoData();
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>

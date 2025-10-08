@@ -1,80 +1,65 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
-import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Trash2, Calendar } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { localStorageManager } from "@/lib/localStorage";
+import type { Task } from "@shared/schema";
 
 export default function TasksPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [newTask, setNewTask] = useState("");
   const [newTaskDueDate, setNewTaskDueDate] = useState("");
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const { data: tasks = [] } = useQuery<any[]>({
-    queryKey: ["/api/tasks", user?.id],
-    enabled: !!user?.id,
-  });
-
-  const createTask = useMutation({
-    mutationFn: async (task: any) => {
-      return apiRequest("/api/tasks", "POST", {
-        userId: user?.id,
-        ...task,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks", user?.id] });
-      setNewTask("");
-      setNewTaskDueDate("");
-      toast({ title: "Task created successfully" });
-    },
-  });
-
-  const updateTask = useMutation({
-    mutationFn: async ({ id, updates }: { id: string; updates: any }) => {
-      return apiRequest(`/api/tasks/${id}`, "PATCH", {
-        userId: user?.id,
-        ...updates,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks", user?.id] });
-    },
-  });
-
-  const deleteTask = useMutation({
-    mutationFn: async (id: string) => {
-      return apiRequest(`/api/tasks/${id}`, "DELETE", { userId: user?.id });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks", user?.id] });
-      toast({ title: "Task deleted" });
-    },
-  });
+  useEffect(() => {
+    const taskData = localStorageManager.getTasks();
+    setTasks(taskData);
+    setIsLoading(false);
+  }, []);
 
   const handleCreateTask = () => {
     if (!newTask.trim()) return;
     
-    createTask.mutate({
+    const newTaskData = localStorageManager.addTask({
+      userId: user?.id || "demo",
       title: newTask,
-      dueDate: newTaskDueDate ? new Date(newTaskDueDate) : null,
+      dueDate: newTaskDueDate ? new Date(newTaskDueDate) : undefined,
       status: "todo",
     });
+
+    setTasks([...localStorageManager.getTasks()]);
+    setNewTask("");
+    setNewTaskDueDate("");
+    toast({ title: "Task created successfully" });
   };
 
-  const toggleTask = (task: any) => {
-    updateTask.mutate({
-      id: task.id,
-      updates: {
-        status: task.status === "completed" ? "todo" : "completed",
-      },
+  const toggleTask = (task: Task) => {
+    const updated = localStorageManager.updateTask(task.id, {
+      status: task.status === "done" ? "todo" : "done",
     });
+    
+    if (updated) {
+      setTasks([...localStorageManager.getTasks()]);
+    }
   };
+
+  const handleDeleteTask = (id: string) => {
+    const allTasks = localStorageManager.getTasks();
+    const filtered = allTasks.filter(t => t.id !== id);
+    localStorageManager.setTasks(filtered);
+    setTasks(filtered);
+    toast({ title: "Task deleted" });
+  };
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center h-64">Loading...</div>;
+  }
 
   return (
     <div className="space-y-6">
@@ -106,7 +91,6 @@ export default function TasksPage() {
             />
             <Button
               onClick={handleCreateTask}
-              disabled={createTask.isPending}
               data-testid="button-add-task"
             >
               <Plus className="h-4 w-4 mr-2" />
@@ -134,12 +118,12 @@ export default function TasksPage() {
                 >
                   <div className="flex items-center gap-3 flex-1">
                     <Checkbox
-                      checked={task.status === "completed"}
+                      checked={task.status === "done"}
                       onCheckedChange={() => toggleTask(task)}
                       data-testid={`checkbox-task-${task.id}`}
                     />
                     <div className="flex-1">
-                      <p className={`font-medium ${task.status === "completed" ? "line-through text-muted-foreground" : ""}`}>
+                      <p className={`font-medium ${task.status === "done" ? "line-through text-muted-foreground" : ""}`}>
                         {task.title}
                       </p>
                       {task.dueDate && (
@@ -153,7 +137,7 @@ export default function TasksPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => deleteTask.mutate(task.id)}
+                    onClick={() => handleDeleteTask(task.id)}
                     data-testid={`button-delete-task-${task.id}`}
                   >
                     <Trash2 className="h-4 w-4 text-destructive" />

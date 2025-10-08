@@ -1,27 +1,30 @@
 import { useAuth } from "@/lib/auth";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DollarSign, TrendingUp, TrendingDown, CheckSquare, BarChart3, Bot, PiggyBank, Sparkles, Hand, Brain, Heart } from "lucide-react";
 import { useLocation } from "wouter";
+import { localStorageManager } from "@/lib/localStorage";
+import type { Profile, Transaction } from "@shared/schema";
 
 export default function HomePage() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
-  
-  const { data: profile } = useQuery<any>({
-    queryKey: ["/api/profile", user?.id],
-    enabled: !!user?.id,
-  });
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const { data: transactions = [] } = useQuery<any[]>({
-    queryKey: ["/api/transactions", user?.id],
-    enabled: !!user?.id,
-  });
+  useEffect(() => {
+    const profileData = localStorageManager.getProfile();
+    const transactionData = localStorageManager.getTransactions();
+    setProfile(profileData);
+    setTransactions(transactionData);
+    setIsLoading(false);
+  }, []);
 
   // Calculate financial summary
   const totalExpenses = transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0);
-  const monthlyIncome = (profile?.monthlyIncome as number) || 0;
+  const monthlyIncome = parseFloat(profile?.baselineIncome || "0");
   const balance = monthlyIncome - totalExpenses;
 
   // Get current month's spending
@@ -36,7 +39,11 @@ export default function HomePage() {
     })
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
-  const username = profile?.name || user?.username || "there";
+  const username = profile?.username || user?.username || "there";
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center h-64">Loading...</div>;
+  }
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto">

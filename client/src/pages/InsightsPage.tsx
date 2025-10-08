@@ -1,12 +1,11 @@
 import { useAuth } from "@/lib/auth";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
 import { SpendingHeatmap } from "@/components/SpendingHeatmap";
 import { AIInsightBox } from "@/components/AIInsightBox";
 import { TrendingUp, RotateCcw } from "lucide-react";
-import { useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,50 +18,41 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { localStorageManager } from "@/lib/localStorage";
+import { resetDemoData } from "@/lib/demoData";
+import type { Profile, Transaction } from "@shared/schema";
 
 export default function InsightsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  
-  const { data: transactions = [] } = useQuery<any[]>({
-    queryKey: ["/api/transactions", user?.id],
-    enabled: !!user?.id,
-  });
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isResetting, setIsResetting] = useState(false);
 
-  const { data: profile } = useQuery<any>({
-    queryKey: ["/api/profile", user?.id],
-    enabled: !!user?.id,
-  });
+  useEffect(() => {
+    const transactionData = localStorageManager.getTransactions();
+    const profileData = localStorageManager.getProfile();
+    setTransactions(transactionData);
+    setProfile(profileData);
+    setIsLoading(false);
+  }, []);
 
-  // Reset demo data mutation
-  const resetMutation = useMutation({
-    mutationFn: async () => {
-      return await apiRequest("/api/data/reset", "POST");
-    },
-    onSuccess: () => {
-      // Invalidate all relevant queries to refetch data
-      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/insights"] });
-      
-      setIsDialogOpen(false);
-      
-      toast({
-        title: "Demo Data Reset",
-        description: "All demo data has been successfully reset with fresh sample data.",
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Reset Failed",
-        description: "Failed to reset demo data. Please try again.",
-        variant: "destructive",
-      });
-    },
-  });
+  const handleReset = () => {
+    setIsResetting(true);
+    resetDemoData();
+    setIsDialogOpen(false);
+    
+    toast({
+      title: "Demo Data Reset",
+      description: "All demo data has been successfully reset with fresh sample data.",
+    });
+
+    setTimeout(() => {
+      window.location.reload();
+    }, 500);
+  };
 
   // Calculate category spending for pie chart
   const categoryData = transactions.reduce((acc, t) => {
@@ -82,7 +72,7 @@ export default function InsightsPage() {
     .slice(0, 5);
 
   // Calculate daily budget
-  const monthlyIncome = (profile?.monthlyIncome as number) || 0;
+  const monthlyIncome = parseFloat(profile?.baselineIncome || "0");
   const dailyBudget = monthlyIncome / 30;
 
   // Generate heatmap data from transactions
@@ -115,6 +105,10 @@ export default function InsightsPage() {
   // Colors for pie chart
   const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82ca9d'];
 
+  if (isLoading) {
+    return <div className="flex items-center justify-center h-64">Loading...</div>;
+  }
+
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -141,11 +135,11 @@ export default function InsightsPage() {
             <AlertDialogFooter>
               <AlertDialogCancel data-testid="button-cancel-reset">Cancel</AlertDialogCancel>
               <AlertDialogAction
-                onClick={() => resetMutation.mutate()}
-                disabled={resetMutation.isPending}
+                onClick={handleReset}
+                disabled={isResetting}
                 data-testid="button-confirm-reset"
               >
-                {resetMutation.isPending ? "Resetting..." : "Reset Data"}
+                {isResetting ? "Resetting..." : "Reset Data"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

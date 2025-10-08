@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
-import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BudgetForecast } from "@/components/BudgetForecast";
 import { TransactionList } from "@/components/TransactionList";
@@ -10,63 +9,61 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { localStorageManager } from "@/lib/localStorage";
+import type { Profile, Transaction } from "@shared/schema";
 
 export default function FinancesPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [showAddForm, setShowAddForm] = useState(false);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [newTransaction, setNewTransaction] = useState({
     merchant: "",
     amount: "",
     category: "Food",
     date: new Date().toISOString().split('T')[0],
   });
-  
-  const { data: transactions = [] } = useQuery<any[]>({
-    queryKey: ["/api/transactions", user?.id],
-    enabled: !!user?.id,
-  });
 
-  const { data: profile } = useQuery<any>({
-    queryKey: ["/api/profile", user?.id],
-    enabled: !!user?.id,
-  });
-
-  const createTransaction = useMutation({
-    mutationFn: async (transaction: any) => {
-      return apiRequest("/api/transactions", "POST", {
-        userId: user?.id,
-        ...transaction,
-        date: new Date(transaction.date),
-        currency: "USD",
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/transactions", user?.id] });
-      setNewTransaction({
-        merchant: "",
-        amount: "",
-        category: "Food",
-        date: new Date().toISOString().split('T')[0],
-      });
-      setShowAddForm(false);
-      toast({ title: "Transaction added successfully" });
-    },
-  });
+  useEffect(() => {
+    const transactionData = localStorageManager.getTransactions();
+    const profileData = localStorageManager.getProfile();
+    setTransactions(transactionData);
+    setProfile(profileData);
+    setIsLoading(false);
+  }, []);
 
   const handleAddTransaction = () => {
     if (!newTransaction.merchant || !newTransaction.amount) {
       toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
       return;
     }
-    createTransaction.mutate(newTransaction);
+
+    const newTx = localStorageManager.addTransaction({
+      userId: user?.id || "demo",
+      merchant: newTransaction.merchant,
+      amount: newTransaction.amount,
+      category: newTransaction.category,
+      date: new Date(newTransaction.date),
+      currency: "USD",
+    });
+
+    setTransactions([newTx, ...localStorageManager.getTransactions()]);
+    setNewTransaction({
+      merchant: "",
+      amount: "",
+      category: "Food",
+      date: new Date().toISOString().split('T')[0],
+    });
+    setShowAddForm(false);
+    toast({ title: "Transaction added successfully" });
   };
 
   // Calculate financial summary
   const totalExpenses = transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0);
-  const monthlyIncome = (profile?.monthlyIncome as number) || 0;
+  const monthlyIncome = parseFloat(profile?.baselineIncome || "0");
   const balance = monthlyIncome - totalExpenses;
 
   // Prepare forecast data
@@ -75,6 +72,10 @@ export default function FinancesPage() {
     spending: parseFloat(t.amount),
     forecast: parseFloat(t.amount) * 1.1,
   }));
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center h-64">Loading...</div>;
+  }
 
   return (
     <div className="space-y-6">
@@ -150,7 +151,6 @@ export default function FinancesPage() {
             <div className="flex gap-2 mt-4">
               <Button
                 onClick={handleAddTransaction}
-                disabled={createTransaction.isPending}
                 data-testid="button-submit-transaction"
               >
                 Add Transaction
@@ -180,7 +180,7 @@ export default function FinancesPage() {
         <BudgetForecast data={forecastData} />
 
         {/* Transaction List */}
-        <TransactionList transactions={transactions} />
+        <TransactionList transactions={transactions as any} />
       </div>
     </div>
   );
