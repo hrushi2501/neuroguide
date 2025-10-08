@@ -2,7 +2,7 @@ import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { DollarSign, TrendingUp, TrendingDown, CheckSquare, BarChart3, Bot, PiggyBank, Sparkles } from "lucide-react";
+import { DollarSign, TrendingUp, TrendingDown, CheckSquare, BarChart3, Bot, PiggyBank, Sparkles, Hand, Brain, Heart } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function HomePage() {
@@ -44,19 +44,25 @@ export default function HomePage() {
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/10 via-background to-accent/10 p-8 md:p-12">
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex-1 space-y-3">
-            <h1 className="text-3xl md:text-4xl font-bold" data-testid="text-welcome">
-              Welcome back, {username}! 👋
+            <h1 className="text-3xl md:text-4xl font-bold flex items-center gap-3" data-testid="text-welcome">
+              Welcome back, {username}! <Hand className="h-8 w-8 text-primary" />
             </h1>
             <p className="text-lg text-muted-foreground">
               Let's make today great. Your finances are looking good!
             </p>
           </div>
           
-          {/* Fun illustration using emoji/icons */}
-          <div className="flex gap-4 text-6xl opacity-80">
-            <div className="animate-bounce" style={{ animationDelay: '0s', animationDuration: '2s' }}>💰</div>
-            <div className="animate-bounce" style={{ animationDelay: '0.2s', animationDuration: '2s' }}>📊</div>
-            <div className="animate-bounce" style={{ animationDelay: '0.4s', animationDuration: '2s' }}>✨</div>
+          {/* Fun illustration using icons */}
+          <div className="flex gap-4 opacity-80">
+            <div className="animate-bounce" style={{ animationDelay: '0s', animationDuration: '2s' }}>
+              <DollarSign className="h-16 w-16 text-primary" />
+            </div>
+            <div className="animate-bounce" style={{ animationDelay: '0.2s', animationDuration: '2s' }}>
+              <BarChart3 className="h-16 w-16 text-chart-4" />
+            </div>
+            <div className="animate-bounce" style={{ animationDelay: '0.4s', animationDuration: '2s' }}>
+              <Sparkles className="h-16 w-16 text-primary" />
+            </div>
           </div>
         </div>
       </div>
@@ -144,37 +150,43 @@ export default function HomePage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Button
             size="lg"
-            className="h-24 flex-col gap-2 bg-gradient-to-br from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-primary-foreground"
+            className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground"
             onClick={() => setLocation("/finances")}
             data-testid="button-add-transaction"
           >
-            <DollarSign className="h-8 w-8" />
-            <span className="font-semibold">Add Transaction</span>
+            <div className="flex flex-col items-center gap-2 py-6">
+              <DollarSign className="h-8 w-8" />
+              <span className="font-semibold">Add Transaction</span>
+            </div>
           </Button>
 
           <Button
             size="lg"
-            className="h-24 flex-col gap-2 bg-gradient-to-br from-chart-2 to-chart-2/80 hover:from-chart-2/90 hover:to-chart-2/70 text-white"
+            className="bg-gradient-to-br from-chart-2 to-chart-2/80 text-white"
             onClick={() => setLocation("/tasks")}
             data-testid="button-add-task"
           >
-            <CheckSquare className="h-8 w-8" />
-            <span className="font-semibold">Add Task</span>
+            <div className="flex flex-col items-center gap-2 py-6">
+              <CheckSquare className="h-8 w-8" />
+              <span className="font-semibold">Add Task</span>
+            </div>
           </Button>
 
           <Button
             size="lg"
-            className="h-24 flex-col gap-2 bg-gradient-to-br from-chart-4 to-chart-4/80 hover:from-chart-4/90 hover:to-chart-4/70 text-white"
+            className="bg-gradient-to-br from-chart-4 to-chart-4/80 text-white"
             onClick={() => setLocation("/insights")}
             data-testid="button-view-insights"
           >
-            <BarChart3 className="h-8 w-8" />
-            <span className="font-semibold">View Insights</span>
+            <div className="flex flex-col items-center gap-2 py-6">
+              <BarChart3 className="h-8 w-8" />
+              <span className="font-semibold">View Insights</span>
+            </div>
           </Button>
 
           <Button
             size="lg"
-            className="h-24 flex-col gap-2 bg-gradient-to-br from-accent/60 to-accent/40 hover:from-accent/70 hover:to-accent/50"
+            className="bg-gradient-to-br from-accent/60 to-accent/40"
             onClick={() => {
               const chatButton = document.querySelector('[data-testid="button-chatbot"]');
               if (chatButton) {
@@ -183,8 +195,10 @@ export default function HomePage() {
             }}
             data-testid="button-chat-ai"
           >
-            <Bot className="h-8 w-8" />
-            <span className="font-semibold">Chat with AI</span>
+            <div className="flex flex-col items-center gap-2 py-6">
+              <Bot className="h-8 w-8" />
+              <span className="font-semibold">Chat with AI</span>
+            </div>
           </Button>
         </div>
       </div>
@@ -194,7 +208,7 @@ export default function HomePage() {
         <Card className="hover-elevate">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <span className="text-2xl">🧠</span>
+              <Brain className="h-6 w-6 text-primary" />
               Neurodivergent-First Design
             </CardTitle>
           </CardHeader>
@@ -208,7 +222,7 @@ export default function HomePage() {
         <Card className="hover-elevate">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <span className="text-2xl">🤖</span>
+              <Bot className="h-6 w-6 text-primary" />
               AI-Powered Assistant
             </CardTitle>
           </CardHeader>
@@ -222,7 +236,7 @@ export default function HomePage() {
         <Card className="hover-elevate">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <span className="text-2xl">💰</span>
+              <DollarSign className="h-6 w-6 text-primary" />
               Smart Financial Tracking
             </CardTitle>
           </CardHeader>
@@ -236,7 +250,7 @@ export default function HomePage() {
         <Card className="hover-elevate">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <span className="text-2xl">❤️</span>
+              <Heart className="h-6 w-6 text-primary" />
               Panic Mode Support
             </CardTitle>
           </CardHeader>
