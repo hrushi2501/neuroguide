@@ -1,0 +1,46 @@
+[
+  {
+    "id": "task_1759963870647_0.5471491078214934",
+    "userId": "user_demo",
+    "title": "Pay rent",
+    "description": "Monthly rent payment due",
+    "dueDate": "2025-10-01T00:00:00.000Z",
+    "status": "todo",
+    "recurrenceRule": null,
+    "reminderChannels": null,
+    "createdAt": "2025-10-08T22:51:10.647Z"
+  },
+  {
+    "id": "task_1759963870649_0.6245844435867884",
+    "userId": "user_demo",
+    "title": "Review monthly budget",
+    "description": "Check spending patterns and adjust budget",
+    "dueDate": "2025-10-15T00:00:00.000Z",
+    "status": "todo",
+    "recurrenceRule": null,
+    "reminderChannels": null,
+    "createdAt": "2025-10-08T22:51:10.649Z"
+  },
+  {
+    "id": "task_1759963870649_0.6903082892771426",
+    "userId": "user_demo",
+    "title": "Schedule dental checkup",
+    "description": "6-month cleaning appointment",
+    "status": "todo",
+    "dueDate": null,
+    "recurrenceRule": null,
+    "reminderChannels": null,
+    "createdAt": "2025-10-08T22:51:10.649Z"
+  },
+  {
+    "id": "task_1759963870651_0.7589384229305622",
+    "userId": "user_demo",
+    "title": "Update emergency fund",
+    "description": "Transfer $200 to savings",
+    "dueDate": "2025-10-15T22:51:10.646Z",
+    "status": "todo",
+    "recurrenceRule": null,
+    "reminderChannels": null,
+    "createdAt": "2025-10-08T22:51:10.651Z"
+  }
+]

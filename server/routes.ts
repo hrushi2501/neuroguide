@@ -318,6 +318,27 @@ User question: ${message}`;
     }
   });
 
+  // Data management routes
+  app.post("/api/data/reset", async (req, res) => {
+    try {
+      await storage.resetDemoData();
+      res.json({ message: "Demo data reset successfully" });
+    } catch (error) {
+      console.error("Error resetting demo data:", error);
+      res.status(500).json({ error: "Failed to reset demo data" });
+    }
+  });
+
+  app.delete("/api/data/clear", async (req, res) => {
+    try {
+      await storage.clearAllData();
+      res.json({ message: "All data cleared successfully" });
+    } catch (error) {
+      console.error("Error clearing data:", error);
+      res.status(500).json({ error: "Failed to clear data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

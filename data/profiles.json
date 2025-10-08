@@ -1,0 +1,13 @@
+[
+  {
+    "id": "profile_1759963870644",
+    "userId": "user_demo",
+    "username": "demo",
+    "baselineIncome": "4000",
+    "spendingPattern": "steady",
+    "dyslexiaFontOptIn": false,
+    "surveyResult": null,
+    "createdAt": "2025-10-08T22:51:10.644Z",
+    "updatedAt": "2025-10-08T22:51:10.644Z"
+  }
+]

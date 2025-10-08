@@ -1,0 +1,32 @@
+[
+  {
+    "id": "contact_1759963870645_0.8914955951833359",
+    "userId": "user_demo",
+    "name": "Sarah Johnson",
+    "relation": "Sister",
+    "phone": "+1-555-0101",
+    "email": "sarah.j@email.com",
+    "methodPreference": "phone",
+    "createdAt": "2025-10-08T22:51:10.645Z"
+  },
+  {
+    "id": "contact_1759963870646_0.947529933315785",
+    "userId": "user_demo",
+    "name": "Michael Chen",
+    "relation": "Best Friend",
+    "phone": "+1-555-0102",
+    "email": "michael.chen@email.com",
+    "methodPreference": "phone",
+    "createdAt": "2025-10-08T22:51:10.646Z"
+  },
+  {
+    "id": "contact_1759963870646_0.11158252238416133",
+    "userId": "user_demo",
+    "name": "Dr. Emily Rodriguez",
+    "relation": "Therapist",
+    "phone": "+1-555-0103",
+    "email": "dr.rodriguez@clinic.com",
+    "methodPreference": "email",
+    "createdAt": "2025-10-08T22:51:10.646Z"
+  }
+]
