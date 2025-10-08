@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
 import { SpendingHeatmap } from "@/components/SpendingHeatmap";
+import { TrendingUp } from "lucide-react";
 
 export default function InsightsPage() {
   const { user } = useAuth();
@@ -69,94 +70,104 @@ export default function InsightsPage() {
   const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82ca9d'];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-7xl mx-auto">
       <div>
         <h1 className="text-3xl font-bold">Insights</h1>
         <p className="text-muted-foreground">Visual analytics and spending patterns</p>
       </div>
 
-      {/* Pie Chart by Category */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Spending by Category</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={categoryData}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                outerRadius={80}
-                fill="#8884d8"
-                dataKey="value"
-              >
-                {categoryData.map((entry: any, index: number) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip formatter={(value: number) => `$${value.toFixed(2)}`} />
-              <Legend />
-            </PieChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
-
-      {/* Top 5 Purchases */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Top 5 Biggest Purchases</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {top5Purchases.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No transactions yet</p>
+      {/* 2-Column Layout: Pie Chart + Top 5 Purchases */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Pie Chart by Category */}
+        <Card className="hover-elevate">
+          <CardHeader>
+            <CardTitle>Spending by Category</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {categoryData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={categoryData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {categoryData.map((entry: any, index: number) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(value: number) => `$${value.toFixed(2)}`} />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
             ) : (
-              top5Purchases.map((tx, index) => (
-                <div key={tx.id} className="flex justify-between items-center p-3 rounded-md bg-muted">
-                  <div>
-                    <p className="font-medium">{tx.merchant}</p>
-                    <p className="text-xs text-muted-foreground">{tx.category}</p>
-                  </div>
-                  <p className="font-bold text-lg">${parseFloat(tx.amount).toFixed(2)}</p>
-                </div>
-              ))
+              <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">
+                No spending data available
+              </div>
             )}
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      {/* Calendar Heatmap */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Monthly Spending Heatmap</CardTitle>
-        </CardHeader>
-        <CardContent>
+        {/* Top 5 Purchases */}
+        <Card className="hover-elevate">
+          <CardHeader>
+            <CardTitle>Top 5 Biggest Purchases</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {top5Purchases.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-8 text-center">No transactions yet</p>
+              ) : (
+                top5Purchases.map((tx, index) => (
+                  <div key={tx.id} className="flex justify-between items-center p-3 rounded-lg bg-muted/50 hover-elevate">
+                    <div className="flex-1">
+                      <p className="font-medium">{tx.merchant}</p>
+                      <p className="text-xs text-muted-foreground">{tx.category}</p>
+                    </div>
+                    <p className="font-bold text-lg">${parseFloat(tx.amount).toFixed(2)}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Full Width: Heatmap and Forecast */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Calendar Heatmap */}
+        <div className="flex justify-center lg:justify-start">
           <SpendingHeatmap 
             month={new Date(currentYear, currentMonth).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
             days={heatmapDays}
             dailyBudget={dailyBudget}
           />
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* Time Series Forecast Placeholder */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Budget Forecast (Next Month)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center py-8 text-muted-foreground">
-            <p>Based on current spending patterns:</p>
-            <p className="text-3xl font-bold mt-4">
-              ${(transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0) * 1.1).toFixed(2)}
-            </p>
-            <p className="text-sm mt-2">Estimated next month (10% buffer)</p>
-          </div>
-        </CardContent>
-      </Card>
+        {/* Budget Forecast */}
+        <Card className="hover-elevate">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-chart-2" />
+              Budget Forecast (Next Month)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center py-8">
+              <p className="text-sm text-muted-foreground mb-4">Based on current spending patterns:</p>
+              <p className="text-4xl font-bold text-primary mb-2">
+                ${(transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0) * 1.1).toFixed(2)}
+              </p>
+              <p className="text-xs text-muted-foreground">Estimated next month (10% buffer)</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

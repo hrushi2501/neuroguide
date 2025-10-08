@@ -33,21 +33,21 @@ export function SpendingHeatmap({ month, days, dailyBudget }: SpendingHeatmapPro
   });
 
   return (
-    <Card className="h-full" data-testid="card-spending-heatmap">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-base font-semibold">Spending Heatmap - {month}</CardTitle>
+    <Card className="max-w-2xl" data-testid="card-spending-heatmap">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
+        <CardTitle className="text-sm font-semibold">Spending Heatmap - {month}</CardTitle>
         <Calendar className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
       <CardContent>
-        <div className="space-y-2">
-          <div className="grid grid-cols-7 gap-1 text-xs text-muted-foreground text-center mb-2">
-            <div>Sun</div>
-            <div>Mon</div>
-            <div>Tue</div>
-            <div>Wed</div>
-            <div>Thu</div>
-            <div>Fri</div>
-            <div>Sat</div>
+        <div className="space-y-1.5">
+          <div className="grid grid-cols-7 gap-1 text-[10px] text-muted-foreground text-center mb-1">
+            <div>S</div>
+            <div>M</div>
+            <div>T</div>
+            <div>W</div>
+            <div>T</div>
+            <div>F</div>
+            <div>S</div>
           </div>
           
           {weeks.map((week, weekIndex) => (
@@ -55,7 +55,7 @@ export function SpendingHeatmap({ month, days, dailyBudget }: SpendingHeatmapPro
               {week.map((day) => (
                 <div
                   key={day.date}
-                  className={`aspect-square rounded flex items-center justify-center text-xs font-medium ${getColorClass(day.amount, day.isOverBudget)} hover-elevate cursor-pointer`}
+                  className={`aspect-square rounded flex items-center justify-center text-[10px] font-medium ${getColorClass(day.amount, day.isOverBudget)} hover-elevate cursor-pointer`}
                   title={`Day ${day.date}: $${day.amount.toFixed(0)} ${day.isOverBudget ? '(Over budget)' : ''}`}
                   data-testid={`heatmap-day-${day.date}`}
                 >
@@ -66,18 +66,18 @@ export function SpendingHeatmap({ month, days, dailyBudget }: SpendingHeatmapPro
           ))}
         </div>
         
-        <div className="flex items-center justify-center gap-4 mt-4 text-xs">
+        <div className="flex items-center justify-center gap-3 mt-3 text-[10px]">
           <div className="flex items-center gap-1">
-            <div className="w-3 h-3 rounded bg-chart-2/60" />
-            <span>Under budget</span>
+            <div className="w-2.5 h-2.5 rounded bg-chart-2/60" />
+            <span>Under</span>
           </div>
           <div className="flex items-center gap-1">
-            <div className="w-3 h-3 rounded bg-chart-3/40" />
+            <div className="w-2.5 h-2.5 rounded bg-chart-3/40" />
             <span>Close</span>
           </div>
           <div className="flex items-center gap-1">
-            <div className="w-3 h-3 rounded bg-chart-3/70" />
-            <span>Over budget</span>
+            <div className="w-2.5 h-2.5 rounded bg-chart-3/70" />
+            <span>Over</span>
           </div>
         </div>
       </CardContent>
