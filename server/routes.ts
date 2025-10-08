@@ -41,6 +41,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/profile/by-username", async (req, res) => {
+    try {
+      const username = req.query.username as string;
+      if (!username) {
+        return res.status(400).json({ error: "username is required" });
+      }
+      
+      const profile = await storage.getProfileByUsername(username);
+      if (!profile) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      res.json(profile);
+    } catch (error) {
+      console.error("Error fetching profile by username:", error);
+      res.status(500).json({ error: "Failed to fetch profile" });
+    }
+  });
+
   app.post("/api/profile", async (req, res) => {
     try {
       const validated = insertProfileSchema.parse(req.body);
@@ -261,7 +280,7 @@ Important Guidelines:
 
 User question: ${message}`;
 
-      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
       const result = await model.generateContent(contextPrompt);
       const response = result.response;
       const text = response.text();

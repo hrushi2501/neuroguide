@@ -1,12 +1,28 @@
+import { useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { useQuery } from "@tanstack/react-query";
-import { Card } from "@/components/ui/card";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BudgetForecast } from "@/components/BudgetForecast";
 import { TransactionList } from "@/components/TransactionList";
 import { FinanceSummaryCard } from "@/components/FinanceSummaryCard";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function FinancesPage() {
   const { user } = useAuth();
+  const { toast } = useToast();
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newTransaction, setNewTransaction] = useState({
+    merchant: "",
+    amount: "",
+    category: "Food",
+    date: new Date().toISOString().split('T')[0],
+  });
   
   const { data: transactions = [] } = useQuery<any[]>({
     queryKey: ["/api/transactions", user?.id],
@@ -17,6 +33,36 @@ export default function FinancesPage() {
     queryKey: ["/api/profile", user?.id],
     enabled: !!user?.id,
   });
+
+  const createTransaction = useMutation({
+    mutationFn: async (transaction: any) => {
+      return apiRequest("/api/transactions", "POST", {
+        userId: user?.id,
+        ...transaction,
+        date: new Date(transaction.date),
+        currency: "USD",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions", user?.id] });
+      setNewTransaction({
+        merchant: "",
+        amount: "",
+        category: "Food",
+        date: new Date().toISOString().split('T')[0],
+      });
+      setShowAddForm(false);
+      toast({ title: "Transaction added successfully" });
+    },
+  });
+
+  const handleAddTransaction = () => {
+    if (!newTransaction.merchant || !newTransaction.amount) {
+      toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
+      return;
+    }
+    createTransaction.mutate(newTransaction);
+  };
 
   // Calculate financial summary
   const totalExpenses = transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0);
@@ -32,10 +78,94 @@ export default function FinancesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Finances</h1>
-        <p className="text-muted-foreground">Manage your budget, track transactions, and view financial summaries</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Finances</h1>
+          <p className="text-muted-foreground">Manage your budget, track transactions, and view financial summaries</p>
+        </div>
+        <Button onClick={() => setShowAddForm(!showAddForm)} data-testid="button-toggle-add-transaction">
+          <Plus className="h-4 w-4 mr-2" />
+          Add Transaction
+        </Button>
       </div>
+
+      {showAddForm && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Add New Transaction</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <Label htmlFor="merchant">Merchant</Label>
+                <Input
+                  id="merchant"
+                  value={newTransaction.merchant}
+                  onChange={(e) => setNewTransaction({ ...newTransaction, merchant: e.target.value })}
+                  placeholder="e.g., Starbucks"
+                  data-testid="input-transaction-merchant"
+                />
+              </div>
+              <div>
+                <Label htmlFor="amount">Amount</Label>
+                <Input
+                  id="amount"
+                  type="number"
+                  step="0.01"
+                  value={newTransaction.amount}
+                  onChange={(e) => setNewTransaction({ ...newTransaction, amount: e.target.value })}
+                  placeholder="0.00"
+                  data-testid="input-transaction-amount"
+                />
+              </div>
+              <div>
+                <Label htmlFor="category">Category</Label>
+                <Select
+                  value={newTransaction.category}
+                  onValueChange={(value) => setNewTransaction({ ...newTransaction, category: value })}
+                >
+                  <SelectTrigger id="category" data-testid="select-transaction-category">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Food">Food</SelectItem>
+                    <SelectItem value="Transport">Transport</SelectItem>
+                    <SelectItem value="Entertainment">Entertainment</SelectItem>
+                    <SelectItem value="Bills">Bills</SelectItem>
+                    <SelectItem value="Shopping">Shopping</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="date">Date</Label>
+                <Input
+                  id="date"
+                  type="date"
+                  value={newTransaction.date}
+                  onChange={(e) => setNewTransaction({ ...newTransaction, date: e.target.value })}
+                  data-testid="input-transaction-date"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2 mt-4">
+              <Button
+                onClick={handleAddTransaction}
+                disabled={createTransaction.isPending}
+                data-testid="button-submit-transaction"
+              >
+                Add Transaction
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setShowAddForm(false)}
+                data-testid="button-cancel-transaction"
+              >
+                Cancel
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Finance Summary */}

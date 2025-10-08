@@ -12,6 +12,7 @@ import InsightsPage from "@/pages/InsightsPage";
 import TasksPage from "@/pages/TasksPage";
 import CommunityPage from "@/pages/CommunityPage";
 import Onboarding from "@/pages/Onboarding";
+import Login from "@/pages/Login";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -22,7 +23,16 @@ function Router() {
   }
 
   if (!user) {
-    return <Onboarding />;
+    return (
+      <Switch>
+        <Route path="/signup" component={Onboarding} />
+        <Route path="/login" component={Login} />
+        <Route path="/">
+          <Redirect to="/login" />
+        </Route>
+        <Route component={Login} />
+      </Switch>
+    );
   }
 
   return (
@@ -36,7 +46,6 @@ function Router() {
         <Route path="/insights" component={InsightsPage} />
         <Route path="/tasks" component={TasksPage} />
         <Route path="/community" component={CommunityPage} />
-        <Route path="/onboarding" component={Onboarding} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>

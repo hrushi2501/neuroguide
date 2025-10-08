@@ -12,6 +12,7 @@ import type {
 export interface IStorage {
   // Profiles
   getProfile(userId: string): Promise<Profile | undefined>;
+  getProfileByUsername(username: string): Promise<Profile | undefined>;
   createProfile(profile: InsertProfile): Promise<Profile>;
   updateProfile(userId: string, updates: Partial<InsertProfile>): Promise<Profile | undefined>;
   
@@ -59,6 +60,10 @@ export class MemoryStorage implements IStorage {
   // Profiles
   async getProfile(userId: string): Promise<Profile | undefined> {
     return this.profiles.get(userId);
+  }
+
+  async getProfileByUsername(username: string): Promise<Profile | undefined> {
+    return Array.from(this.profiles.values()).find(p => p.username === username);
   }
 
   async createProfile(profile: InsertProfile): Promise<Profile> {

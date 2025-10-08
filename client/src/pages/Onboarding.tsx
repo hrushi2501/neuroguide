@@ -73,7 +73,7 @@ export default function Onboarding() {
 
       login(formData.username, userId);
       toast({ title: "Welcome to FinGuide!", description: "Your account has been set up successfully." });
-      setLocation("/");
+      setLocation("/home");
     } catch (error) {
       console.error("Onboarding error:", error);
       toast({ title: "Error", description: "Failed to complete onboarding", variant: "destructive" });

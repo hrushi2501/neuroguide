@@ -1,15 +1,24 @@
-import { Moon, Sun, Settings, User } from "lucide-react";
+import { Moon, Sun, Settings, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/lib/theme-provider";
 import { useState } from "react";
 import { SettingsModal } from "@/components/SettingsModal";
+import { useAuth } from "@/lib/auth";
+import { useLocation } from "wouter";
 
 export function Header() {
   const { theme, setTheme } = useTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const { logout, user } = useAuth();
+  const [, setLocation] = useLocation();
 
   const toggleTheme = () => {
     setTheme(theme === "light" ? "dark" : "light");
+  };
+
+  const handleLogout = () => {
+    logout();
+    setLocation("/login");
   };
 
   return (
@@ -28,6 +37,11 @@ export function Header() {
         </div>
 
         <div className="flex items-center gap-2">
+          {user && (
+            <span className="text-sm text-muted-foreground mr-2" data-testid="text-username">
+              {user.username}
+            </span>
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -46,8 +60,14 @@ export function Header() {
           >
             <Settings className="h-5 w-5" />
           </Button>
-          <Button variant="ghost" size="icon" data-testid="button-profile" aria-label="Profile">
-            <User className="h-5 w-5" />
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={handleLogout}
+            data-testid="button-logout" 
+            aria-label="Logout"
+          >
+            <LogOut className="h-5 w-5" />
           </Button>
         </div>
       </header>
