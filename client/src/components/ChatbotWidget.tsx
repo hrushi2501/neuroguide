@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth";
-import { apiRequest } from "@/lib/queryClient";
+import { sendChatMessage } from "@/lib/geminiApi";
 
 interface Message {
   id: string;
@@ -30,15 +30,12 @@ export function ChatbotWidget({ onStressDetected }: ChatbotWidgetProps) {
     
     const userMessage: Message = { id: Date.now().toString(), role: "user", content: input };
     setMessages(prev => [...prev, userMessage]);
+    const currentInput = input;
     setInput("");
     setIsLoading(true);
     
     try {
-      const response: any = await apiRequest("/api/chat", "POST", {
-        userId: user.id,
-        message: input,
-        conversationHistory: messages
-      });
+      const response = await sendChatMessage(currentInput, messages);
 
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
@@ -48,7 +45,6 @@ export function ChatbotWidget({ onStressDetected }: ChatbotWidgetProps) {
       
       setMessages(prev => [...prev, aiResponse]);
       
-      // Notify parent if stress detected
       if (response.stressDetected && onStressDetected) {
         onStressDetected(true);
       }
