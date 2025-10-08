@@ -1,0 +1,78 @@
+Overall Layout (Desktop — One Screen View)
+
+Think of it as a modular dashboard arranged top-to-bottom, left-to-right — no sidebar, just clear hierarchy and grid balance.
+
+-----------------------------------------------------------
+| LOGO + TITLE + SHORT DESCRIPTION + PROFILE ICON          |
+-----------------------------------------------------------
+| NAVBAR BUTTONS (HORIZONTAL, CENTERED)                   |
+-----------------------------------------------------------
+| MAIN DASHBOARD GRID (Finance + Tasks + Cognitive + Alerts) |
+-----------------------------------------------------------
+| STATUS FOOTER (Calm Mode, Notifications, AI State)       |
+-----------------------------------------------------------
+
+🎯 Section Breakdown
+1. Header (Top Section — 12–15% height)
+
+Purpose: Introduce the app clearly and quickly.
+
+Left: Logo (with slow fade-in transition)
+
+Center: App Title – e.g., “NeuroGuide Finance”
+
+Below title: Small tagline — “Designed for every mind to manage money & focus with clarity.”
+
+Right: Profile Avatar + Quick Settings (⚙️)
+
+👉 Keep animation subtle — just fade and text shift-in.
+
+2. Navigation Bar (Directly Below Header — 10% height)
+
+Purpose: Fast mode switching without scrolling.
+
+Use horizontally aligned buttons (rounded, spaced evenly):
+
+| Home | Finances | Tasks | AI Assistant | Cognitive Mode | Insights |
+
+
+Selected tab gets a subtle underline or glow.
+
+Add small icons for neuro-friendly cueing (💰, 🧠, 📅, 🤖, 📈).
+
+When clicked, center content below changes — no full-page reload.
+
+3. Main Dashboard (Central Grid — 60% height)
+
+Purpose: Show everything key at once, in a 3x2 grid (adaptive).
+
+Card	Description
+Finance Summary	Current balance, quick spend chart, smart recommendation
+Upcoming Payments	List or calendar snippet
+Task Overview	Daily/weekly to-dos, progress bar
+Cognitive Assistant	Small chat/AI helper window
+Mood / Focus Tracker	Toggle or sentiment meter
+Alerts & Suggestions	Notifications, reminders, urgent items
+
+💡 Each card can expand in-place (modal) for detailed view — no scrolling needed.
+Layout adapts to 1080p screens perfectly; for smaller screens, switch to 2x3 stacked grid.
+
+4. Footer (Bottom — 10–12% height)
+
+Purpose: Subtle system & personalization layer.
+
+Left: Calm Mode / Panic Button
+
+Center: “AI Adaptive Mode: ON” indicator
+
+Right: Notification / Help buttons
+
+Use muted background and soft contrast so it doesn’t draw attention away from main grid.
+
+🪄 Experience Summary
+Element	Function
+No Sidebar	Maximizes horizontal space
+Header + Navbar	Gives immediate control, no scroll
+Modular Grid	Finance + Task + Assistant visible at once
+Calm UI	Limited animation, pastel colors, neuro-friendly font
+Fixed Height View	Designed for one-screen dashboard experience
