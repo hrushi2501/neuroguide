@@ -7,7 +7,7 @@ interface User {
 
 interface AuthContextType {
   user: User | null;
-  login: (username: string) => void;
+  login: (username: string, userId?: string) => void;
   logout: () => void;
   isLoading: boolean;
 }
