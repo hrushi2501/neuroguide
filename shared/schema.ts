@@ -106,6 +106,8 @@ userId: text("user_id").notNull().unique(),
 
 username: text("username").notNull(),
 
+email: text("email"),
+
 baselineIncome: numeric("baseline_income"),
 
 spendingPattern: spendingPatternEnum("spending_pattern"),

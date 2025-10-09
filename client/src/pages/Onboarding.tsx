@@ -335,7 +335,7 @@ export default function Onboarding() {
       });
 
       // Login the user in client-side auth
-      login(formData.username, userId);
+      login(formData.username, userId, formData.email);
       toast({
         title: "Welcome to FinGuide!",
         description: "Your account has been set up successfully.",

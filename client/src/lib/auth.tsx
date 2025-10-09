@@ -4,11 +4,12 @@ import { localStorageManager } from "@/lib/localStorage";
 interface User {
   id: string;
   username: string;
+  email?: string;
 }
 
 interface AuthContextType {
   user: User | null;
-  login: (username: string, userId?: string) => void;
+  login: (username: string, userId?: string, email?: string) => void;
   logout: () => void;
   isLoading: boolean;
 }
@@ -30,6 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const demoUser = {
           id: profile.userId,
           username: profile.username,
+          email: profile.email || undefined,
         };
         setUser(demoUser);
         localStorage.setItem("finguide_user", JSON.stringify(demoUser));
@@ -38,10 +40,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(false);
   }, []);
 
-  const login = (username: string, userId?: string) => {
+  const login = (username: string, userId?: string, email?: string) => {
     const newUser = {
       id: userId || `user_${Date.now()}`,
       username,
+      email,
     };
     setUser(newUser);
     localStorage.setItem("finguide_user", JSON.stringify(newUser));

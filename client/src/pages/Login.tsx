@@ -163,7 +163,7 @@ export default function Login() {
       }
 
       // Login succeeded
-      login(profile.username, userId || profile.userId);
+      login(profile.username, userId || profile.userId, profile.email);
       toast({
         title: "Welcome back!",
         description: `Logged in as ${profile.username}`,
