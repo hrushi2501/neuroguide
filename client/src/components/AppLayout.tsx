@@ -1,6 +1,6 @@
 import { ReactNode, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Home, DollarSign, BarChart3, CheckSquare, Users, Settings as SettingsIcon } from "lucide-react";
+import { Home, DollarSign, BarChart3, CheckSquare, Users, Settings as SettingsIcon, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Header } from "./Header";
 import { PanicButton } from "./PanicButton";
@@ -78,7 +78,20 @@ export function AppLayout({ children }: AppLayoutProps) {
                 );
               })}
             </div>
-            <CalmModeToggle />
+            <div className="flex items-center gap-4">
+              <CalmModeToggle />
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-2 border-purple-400/30 text-purple-600 dark:text-purple-400"
+                onClick={() => setPanicOverlayOpen(true)}
+                data-testid="button-panic"
+                aria-label="Panic button - Get immediate help"
+              >
+                <Heart className="h-4 w-4 fill-current" />
+                <span className="hidden sm:inline">Help</span>
+              </Button>
+            </div>
           </div>
         </div>
       </nav>
@@ -89,7 +102,6 @@ export function AppLayout({ children }: AppLayoutProps) {
       </main>
 
       {/* Fixed Components */}
-      <PanicButton onClick={() => setPanicOverlayOpen(true)} />
       <PanicOverlay 
         open={isOverlayOpen} 
         onClose={handleCloseOverlay}
