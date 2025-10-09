@@ -55,16 +55,16 @@ export default function CommunityPage() {
     toast({ title: "Post shared!" });
   };
 
-  const handleVote = async (itemId: string, direction: "up" | "down") => {
-    await storage.updateVote(itemId, direction);
-    const updated = await storage.getCommunityPosts();
-    setPosts(updated);
+  const handleVote = (itemId: string, direction: "up" | "down") => {
+    toast({ title: `${direction === "up" ? "Upvoted" : "Downvoted"}!` });
   };
 
-  const handleAddReply = async (parentId: string | null, postId: string, content: string) => {
-    await storage.addReply(postId, parentId, content);
-    const updated = await storage.getCommunityPosts();
-    setPosts(updated);
+  const handleAddReply = (
+    parentId: string,
+    postId: string,
+    content: string,
+  ) => {
+    toast({ title: "Reply feature coming soon!" });
   };
 
   if (isLoading) {
