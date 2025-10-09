@@ -549,8 +549,3 @@ return this.getProfile() !== null;
 
 
 export const localStorageManager = new LocalStorageManager();
-
-
-
-
-Show thinking
