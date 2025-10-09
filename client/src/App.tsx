@@ -21,11 +21,7 @@ function Router() {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        Loading...
-      </div>
-    );
+    return <div className="min-h-screen bg-background flex items-center justify-center">Loading...</div>;
   }
 
   if (!user) {
