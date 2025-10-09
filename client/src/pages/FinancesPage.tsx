@@ -90,8 +90,6 @@ export default function FinancesPage() {
     .filter((t) => parseFloat(t.amount) < 0)
     .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
 
-  const balance = totalIncome - totalExpenses;
-
   const monthlyIncome = parseFloat(profile?.baselineIncome || "0");
   const balance = monthlyIncome - totalExpenses;
 
