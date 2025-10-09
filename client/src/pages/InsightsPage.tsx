@@ -1,4 +1,3 @@
-// src/pages/InsightsPage.tsx
 import { useAuth } from "@/lib/auth";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,9 +27,9 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { localStorageManager } from "@/lib/localStorage";
 import { resetDemoData } from "@/lib/demoData";
+import { useCalmMode } from "@/contexts/CalmModeContext";
 import type { Profile, Transaction } from "@shared/schema";
 
-// Helper: format local date YYYY-MM-DD (avoids toISOString timezone shift)
 const formatDateLocal = (d: Date) => {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -41,6 +40,7 @@ const formatDateLocal = (d: Date) => {
 export default function InsightsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { isCalmMode } = useCalmMode();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -66,20 +66,15 @@ export default function InsightsPage() {
         "All demo data has been successfully reset with fresh sample data.",
     });
 
-    // reload to pick up new demo data
     setTimeout(() => {
       window.location.reload();
     }, 500);
   };
 
-  // -------------------
-  // Category data (Pie) — only expenses
-  // -------------------
   const categoryData = transactions.reduce(
     (acc: Array<{ name: string; value: number }>, t) => {
       const amt = Number(t.amount);
       if (Number.isNaN(amt)) return acc;
-      // Only count expenses as "spending"
       if (amt >= 0) return acc;
       const category = t.category || "Other";
       const existing = acc.find((item) => item.name === category);
@@ -91,9 +86,6 @@ export default function InsightsPage() {
     [],
   );
 
-  // -------------------
-  // Top 5 largest purchases (expenses)
-  // -------------------
   const top5Purchases = [...transactions]
     .filter((t) => {
       const amt = Number(t.amount);
@@ -102,15 +94,9 @@ export default function InsightsPage() {
     .sort((a, b) => Math.abs(Number(b.amount)) - Math.abs(Number(a.amount)))
     .slice(0, 5);
 
-  // -------------------
-  // Monthly income and daily budget
-  // -------------------
   const monthlyIncome = Number(profile?.baselineIncome ?? 0) || 0;
   const dailyBudget = monthlyIncome / 30;
 
-  // -------------------
-  // Heatmap: daily totals (only expenses), use local date keys
-  // -------------------
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth();
   const currentYear = currentDate.getFullYear();
@@ -120,12 +106,11 @@ export default function InsightsPage() {
     const txDate = new Date(t.date);
     const amt = Number(t.amount);
     if (Number.isNaN(amt)) return;
-    // only consider transactions that belong to this month/year
     if (
       txDate.getMonth() === currentMonth &&
       txDate.getFullYear() === currentYear
     ) {
-      if (amt >= 0) return; // ignore incomes for heatmap (only spending)
+      if (amt >= 0) return;
       const key = formatDateLocal(txDate);
       transactionsByDate[key] = (transactionsByDate[key] || 0) + Math.abs(amt);
     }
@@ -143,7 +128,12 @@ export default function InsightsPage() {
     };
   });
 
-  // Colors for Pie Chart
+  // Top 5 high spending days for calm mode
+  const topSpendingDays = [...heatmapDays]
+    .filter((d) => d.amount > 0)
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 5);
+
   const COLORS = [
     "#0088FE",
     "#00C49F",
@@ -153,9 +143,6 @@ export default function InsightsPage() {
     "#82ca9d",
   ];
 
-  // -------------------
-  // Forecast Calculation (based on total expenses)
-  // -------------------
   const totalExpenses = transactions
     .filter((t) => !Number.isNaN(Number(t.amount)) && Number(t.amount) < 0)
     .reduce((sum, t) => sum + Math.abs(Number(t.amount)), 0);
@@ -164,7 +151,7 @@ export default function InsightsPage() {
     .filter((t) => !Number.isNaN(Number(t.amount)) && Number(t.amount) > 0)
     .reduce((sum, t) => sum + Number(t.amount), 0);
 
-  const forecastNextMonth = totalExpenses * 1.1; // expenses + 10% buffer
+  const forecastNextMonth = totalExpenses * 1.1;
 
   if (isLoading) {
     return (
@@ -179,83 +166,115 @@ export default function InsightsPage() {
         <div>
           <h1 className="text-3xl font-bold">Insights</h1>
           <p className="text-muted-foreground">
-            Visual analytics and spending patterns
+            {isCalmMode
+              ? "Your spending patterns"
+              : "Visual analytics and spending patterns"}
           </p>
         </div>
 
-        {/* Reset Demo Data */}
-        <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <AlertDialogTrigger asChild>
-            <Button variant="outline" data-testid="button-reset-demo-data">
-              <RotateCcw className="h-4 w-4 mr-2" />
-              Reset Demo Data
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Reset Demo Data?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This will reset all demo data including transactions, tasks, and
-                profile information. Fresh sample data will be generated. This
-                action cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel data-testid="button-cancel-reset">
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleReset}
-                disabled={isResetting}
-                data-testid="button-confirm-reset"
-              >
-                {isResetting ? "Resetting..." : "Reset Data"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        {/* Reset Demo Data - HIDDEN in calm mode */}
+        {!isCalmMode && (
+          <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" data-testid="button-reset-demo-data">
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Reset Demo Data
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Reset Demo Data?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will reset all demo data including transactions, tasks,
+                  and profile information. Fresh sample data will be generated.
+                  This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel data-testid="button-cancel-reset">
+                  Cancel
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleReset}
+                  disabled={isResetting}
+                  data-testid="button-confirm-reset"
+                >
+                  {isResetting ? "Resetting..." : "Reset Data"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </div>
 
       {/* AI Insight Box */}
       <AIInsightBox />
 
-      {/* 2-Column Layout: Pie Chart + Top Purchases */}
+      {/* 2-Column Layout */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Spending by Category */}
-        <Card className="hover:shadow-md transition-shadow">
+        <Card className={isCalmMode ? "" : "hover:shadow-md transition-shadow"}>
           <CardHeader>
             <CardTitle>Spending by Category</CardTitle>
           </CardHeader>
           <CardContent>
             {categoryData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <PieChart>
-                  <Pie
-                    data={categoryData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    label={({ name, percent }: any) =>
-                      `${name} ${(percent * 100).toFixed(0)}%`
-                    }
-                    outerRadius={80}
-                    dataKey="value"
-                  >
-                    {categoryData.map((entry, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={COLORS[index % COLORS.length]}
-                      />
+              isCalmMode ? (
+                // CALM MODE: Simple list
+                <div className="space-y-3">
+                  {categoryData
+                    .sort((a, b) => b.value - a.value)
+                    .map((cat, idx) => (
+                      <div
+                        key={cat.name}
+                        className="flex justify-between items-center p-3 rounded-lg bg-muted/30"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="h-4 w-4 rounded"
+                            style={{
+                              backgroundColor: COLORS[idx % COLORS.length],
+                            }}
+                          />
+                          <span className="font-medium">{cat.name}</span>
+                        </div>
+                        <span className="font-bold">
+                          ${cat.value.toFixed(2)}
+                        </span>
+                      </div>
                     ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(v: any) =>
-                      typeof v === "number" ? `$${v.toFixed(2)}` : v
-                    }
-                  />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
+                </div>
+              ) : (
+                // NORMAL MODE: Pie chart
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={categoryData}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ name, percent }: any) =>
+                        `${name} ${(percent * 100).toFixed(0)}%`
+                      }
+                      outerRadius={80}
+                      dataKey="value"
+                    >
+                      {categoryData.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={COLORS[index % COLORS.length]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(v: any) =>
+                        typeof v === "number" ? `${v.toFixed(2)}` : v
+                      }
+                    />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              )
             ) : (
               <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">
                 No spending data available
@@ -265,7 +284,7 @@ export default function InsightsPage() {
         </Card>
 
         {/* Top 5 Purchases */}
-        <Card className="hover:shadow-md transition-shadow">
+        <Card className={isCalmMode ? "" : "hover:shadow-md transition-shadow"}>
           <CardHeader>
             <CardTitle>Top 5 Biggest Purchases</CardTitle>
           </CardHeader>
@@ -279,7 +298,10 @@ export default function InsightsPage() {
                 top5Purchases.map((tx) => (
                   <div
                     key={tx.id}
-                    className="flex justify-between items-center p-3 rounded-lg bg-muted/50 hover:shadow-md transition-shadow"
+                    className={`
+                      flex justify-between items-center p-3 rounded-lg 
+                      ${isCalmMode ? "bg-muted/30" : "bg-muted/50 hover:shadow-md transition-shadow"}
+                    `}
                   >
                     <div className="flex-1">
                       <p className="font-medium">
@@ -302,54 +324,86 @@ export default function InsightsPage() {
 
       {/* Full Width: Heatmap and Forecast */}
       <div className="grid gap-4 lg:grid-cols-2 items-stretch">
-        {/* Calendar Heatmap */}
-        {/* Calendar Heatmap */}
-        {/* Calendar Heatmap */}
-        <Card className="hover-elevate w-full h-full flex flex-col justify-between">
+        {/* Calendar Heatmap or List */}
+        <Card
+          className={`w-full h-full flex flex-col justify-between ${isCalmMode ? "" : "hover-elevate"}`}
+        >
           <CardHeader className="pb-2 text-center">
             <CardTitle className="text-lg font-semibold">
-              Monthly Spending Heatmap
+              {isCalmMode ? "Top Spending Days" : "Monthly Spending Heatmap"}
             </CardTitle>
           </CardHeader>
 
           <CardContent className="flex flex-col items-center justify-center gap-4">
-            <SpendingHeatmap
-              month={new Date(currentYear, currentMonth).toLocaleDateString(
-                "en-US",
-                {
-                  month: "long",
-                  year: "numeric",
-                },
-              )}
-              days={heatmapDays}
-              dailyBudget={dailyBudget}
-            />
-
-            {/* 🌈 Dynamic Heatmap Legend */}
-            <div className="flex flex-col items-center gap-2 mt-4">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span>Low</span>
-                <div
-                  className="w-40 h-3 rounded-full"
-                  style={{
-                    background:
-                      "linear-gradient(to right, #22c55e, #eab308, #ef4444)", // green → yellow → red
-                  }}
-                />
-                <span>High</span>
+            {isCalmMode ? (
+              // CALM MODE: Simple list of top 5 spending days
+              <div className="w-full space-y-3">
+                {topSpendingDays.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-8">
+                    No spending recorded this month
+                  </p>
+                ) : (
+                  topSpendingDays.map((day) => (
+                    <div
+                      key={day.date}
+                      className="flex justify-between items-center p-3 rounded-lg bg-muted/30"
+                    >
+                      <span className="font-medium">
+                        {new Date(day.date).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </span>
+                      <span className="font-bold text-lg">
+                        ${day.amount.toFixed(2)}
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
-              <p className="text-[11px] text-muted-foreground">
-                Daily spending intensity (relative to your budget)
-              </p>
-            </div>
+            ) : (
+              // NORMAL MODE: Heatmap
+              <>
+                <SpendingHeatmap
+                  month={new Date(currentYear, currentMonth).toLocaleDateString(
+                    "en-US",
+                    {
+                      month: "long",
+                      year: "numeric",
+                    },
+                  )}
+                  days={heatmapDays}
+                  dailyBudget={dailyBudget}
+                />
+
+                <div className="flex flex-col items-center gap-2 mt-4">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>Low</span>
+                    <div
+                      className="w-40 h-3 rounded-full"
+                      style={{
+                        background:
+                          "linear-gradient(to right, #22c55e, #eab308, #ef4444)",
+                      }}
+                    />
+                    <span>High</span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Daily spending intensity (relative to your budget)
+                  </p>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
         {/* Budget Forecast */}
-        <Card className="hover-elevate flex flex-col justify-center w-full h-full text-center">
+        <Card
+          className={`flex flex-col justify-center w-full h-full text-center ${isCalmMode ? "" : "hover-elevate"}`}
+        >
           <CardHeader className="flex flex-col items-center justify-center pb-0">
             <CardTitle className="flex items-center justify-center gap-2 text-center">
-              <TrendingUp className="h-5 w-5 text-chart-2" />
+              {!isCalmMode && <TrendingUp className="h-5 w-5 text-chart-2" />}
               <span>Budget Forecast (Next Month)</span>
             </CardTitle>
           </CardHeader>
@@ -358,11 +412,7 @@ export default function InsightsPage() {
               Based on current spending patterns:
             </p>
             <p className="text-4xl font-bold text-primary mb-2">
-              $
-              {(
-                transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0) *
-                1.1
-              ).toFixed(2)}
+              ${forecastNextMonth.toFixed(2)}
             </p>
             <p className="text-xs text-muted-foreground">
               Estimated next month (10% buffer)

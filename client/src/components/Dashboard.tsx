@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Header } from "./Header";
 import { NavigationTabs } from "./NavigationTabs";
+import { CalmModePopup } from "@/components/CalmModePopup";
 import { FinanceSummaryCard } from "./FinanceSummaryCard";
 import { TaskOverviewCard } from "./TaskOverviewCard";
 import { AIAssistantCard } from "./AIAssistantCard";
@@ -24,7 +25,6 @@ export function Dashboard() {
   const { uiMode, setUIMode } = useTheme();
   const { user } = useAuth();
 
-  // Fetch real data
   const { data: transactions = [] } = useQuery<Transaction[]>({
     queryKey: ["/api/transactions", { userId: user?.id, limit: 10 }],
     enabled: !!user?.id,
@@ -40,39 +40,34 @@ export function Dashboard() {
     enabled: !!user?.id,
   });
 
-  // Auto-switch to simplify mode when stress is detected
   useEffect(() => {
     if (stressDetected && uiMode !== "simplify") {
       setUIMode("simplify");
     }
   }, [stressDetected, uiMode, setUIMode]);
 
-  // Calculate finance summary
-  const balance = 5420; // Would come from profile/aggregated data
+  const balance = 5420;
   const income = 3500;
   const expenses = transactions
     .slice(0, 30)
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
   const trend = expenses < income * 0.7 ? "up" : "down";
 
-  // Format tasks for display
-  const formattedTasks = tasks.map(t => ({
+  const formattedTasks = tasks.map((t) => ({
     id: t.id,
     title: t.title,
-    completed: t.status === "done"
+    completed: t.status === "done",
   }));
 
-  // Format transactions for display
-  const formattedTransactions = transactions.map(t => ({
+  const formattedTransactions = transactions.map((t) => ({
     id: t.id,
     date: new Date(t.date),
     merchant: t.merchant,
     amount: parseFloat(t.amount),
     category: t.category || "Other",
-    note: t.note || undefined
+    note: t.note || undefined,
   }));
 
-  // Generate forecast data
   const forecastData = [
     { month: "May", spending: 1800 },
     { month: "Jun", spending: 2100 },
@@ -82,35 +77,34 @@ export function Dashboard() {
     { month: "Oct", spending: 0, forecast: Math.round(expenses * 1.05) },
   ];
 
-  // Generate heatmap data
   const generateHeatmapDays = () => {
     const days = [];
     const dailySpending: { [key: number]: number } = {};
-    
-    transactions.forEach(t => {
+
+    transactions.forEach((t) => {
       const day = new Date(t.date).getDate();
       dailySpending[day] = (dailySpending[day] || 0) + parseFloat(t.amount);
     });
-    
+
     for (let i = 1; i <= 31; i++) {
       days.push({
         date: i,
         amount: dailySpending[i] || 0,
-        isOverBudget: (dailySpending[i] || 0) > 100
+        isOverBudget: (dailySpending[i] || 0) > 100,
       });
     }
     return days;
   };
 
-  // Static community posts
   const communityPosts = [
     {
       id: "1",
       author: "Sarah M.",
-      content: "Finally hit my savings goal! Tracking expenses daily really helped.",
+      content:
+        "Finally hit my savings goal! Tracking expenses daily really helped.",
       likes: 12,
       comments: 3,
-      anonymous: false
+      anonymous: false,
     },
     {
       id: "2",
@@ -118,17 +112,26 @@ export function Dashboard() {
       content: "The panic button helped me during a stressful moment. Thank you.",
       likes: 28,
       comments: 7,
-      anonymous: true
+      anonymous: true,
     },
   ];
 
   const showSimplified = uiMode === "simplify";
 
+  const handlePanicClick = () => setPanicOverlayOpen(true);
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <NavigationTabs activeTab={activeTab} onTabChange={setActiveTab} />
-      
+
+      <NavigationTabs
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onPanicClick={handlePanicClick}
+      />
+
+      <CalmModePopup />
+
       <main className="container mx-auto px-6 py-6 space-y-6">
         <div className="flex justify-between items-center">
           <h2 className="text-2xl font-semibold">Dashboard</h2>
@@ -136,23 +139,50 @@ export function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <FinanceSummaryCard balance={balance} income={income} expenses={expenses} trend={trend} />
-          <TaskOverviewCard tasks={formattedTasks.length > 0 ? formattedTasks : [
-            { id: "1", title: "Review monthly budget", completed: false },
-            { id: "2", title: "Pay electricity bill", completed: false },
-          ]} />
-          <AIAssistantCard 
+          <FinanceSummaryCard
+            balance={balance}
+            income={income}
+            expenses={expenses}
+            trend={trend}
+          />
+          <TaskOverviewCard
+            tasks={
+              formattedTasks.length > 0
+                ? formattedTasks
+                : [
+                    { id: "1", title: "Review monthly budget", completed: false },
+                    { id: "2", title: "Pay electricity bill", completed: false },
+                  ]
+            }
+          />
+          <AIAssistantCard
             lastMessage="Your grocery spending is 15% higher than last month. Would you like tips?"
             onOpenChat={() => console.log("Open chat")}
           />
 
           {!showSimplified && (
             <>
-              <TransactionList transactions={formattedTransactions.length > 0 ? formattedTransactions.slice(0, 4) : [
-                { id: "1", date: new Date(), merchant: "Sample Store", amount: 50, category: "Shopping" }
-              ]} />
+              <TransactionList
+                transactions={
+                  formattedTransactions.length > 0
+                    ? formattedTransactions.slice(0, 4)
+                    : [
+                        {
+                          id: "1",
+                          date: new Date(),
+                          merchant: "Sample Store",
+                          amount: 50,
+                          category: "Shopping",
+                        },
+                      ]
+                }
+              />
               <BudgetForecast data={forecastData} />
-              <SpendingHeatmap month="October 2025" days={generateHeatmapDays()} dailyBudget={70} />
+              <SpendingHeatmap
+                month="October 2025"
+                days={generateHeatmapDays()}
+                dailyBudget={70}
+              />
             </>
           )}
 
@@ -164,16 +194,17 @@ export function Dashboard() {
         </div>
       </main>
 
-      <PanicButton onClick={() => setPanicOverlayOpen(true)} />
-      <PanicOverlay 
-        open={panicOverlayOpen} 
+      <PanicButton onClick={handlePanicClick} />
+      <PanicOverlay
+        open={panicOverlayOpen}
         onClose={() => setPanicOverlayOpen(false)}
-        contacts={emergencyContacts.map(c => ({
+        contacts={emergencyContacts.map((c) => ({
           ...c,
           email: c.email || undefined,
-          methodPreference: c.methodPreference || undefined
+          methodPreference: c.methodPreference || undefined,
         }))}
       />
+
       <ChatbotWidget onStressDetected={setStressDetected} />
     </div>
   );

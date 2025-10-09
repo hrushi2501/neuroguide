@@ -1,4 +1,3 @@
-// src/pages/FinancesPage.tsx
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,189 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Plus, TrendingUp, DollarSign } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { localStorageManager } from "@/lib/localStorage";
+import { useCalmMode } from "@/contexts/CalmModeContext";
 import type { Profile, Transaction } from "@shared/schema";
-
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as ReTooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  Legend,
-} from "recharts";
-
-interface FinanceSummaryCardProps {
-  balance: number;
-  income: number;
-  expenses: number;
-  trend: "up" | "down";
-  chartData: { day: string; income: number; expenses: number }[];
-}
-
-function FinanceSummaryCard({
-  balance,
-  income,
-  expenses,
-  trend,
-  chartData,
-}: FinanceSummaryCardProps) {
-  return (
-    <Card className="h-full" data-testid="card-finance-summary">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-base font-semibold">
-          Finance Summary
-        </CardTitle>
-        <DollarSign className="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-
-      <CardContent className="space-y-4">
-        <div>
-          <p className="text-sm text-muted-foreground">Current Balance</p>
-          <p className="text-3xl font-bold">${balance.toFixed(2)}</p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-xs text-muted-foreground">Income</p>
-            <p className="text-lg font-semibold text-green-600">
-              +${income.toFixed(2)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground">Expenses</p>
-            <p className="text-lg font-semibold text-red-600">
-              -${expenses.toFixed(2)}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 text-sm">
-          {trend === "up" ? (
-            <>
-              <TrendingUp className="h-4 w-4 text-green-600" />
-              <span className="text-green-600">Spending under control</span>
-            </>
-          ) : (
-            <>
-              <span className="text-red-600">↓</span>
-              <span className="text-red-600">Watch your spending</span>
-            </>
-          )}
-        </div>
-
-        {chartData.length > 0 && (
-          <div className="h-[220px] pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={chartData}
-                margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="day" />
-                <YAxis />
-                <ReTooltip />
-                <Legend />
-                <Bar
-                  dataKey="income"
-                  fill="hsl(var(--chart-2))"
-                  name="Income"
-                />
-                <Bar
-                  dataKey="expenses"
-                  fill="hsl(var(--chart-3))"
-                  name="Expenses"
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-interface BudgetForecastProps {
-  data: { month: string; spending: number; forecast: number; date?: Date }[];
-}
-
-function BudgetForecast({ data }: BudgetForecastProps) {
-  const today = new Date();
-  const futureData = data.map((d, i) => {
-    const futureDate = new Date(today);
-    futureDate.setDate(today.getDate() + i);
-    return {
-      ...d,
-      dateLabel: futureDate.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      }),
-    };
-  });
-
-  const maxValue = Math.max(
-    ...futureData.map((d) => Math.max(d.spending || 0, d.forecast || 0)),
-    0,
-  );
-  const yMax = Math.ceil(maxValue * 1.15 || 100);
-
-  return (
-    <Card className="h-full" data-testid="card-budget-forecast">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-base font-semibold">
-          Budget Forecast
-        </CardTitle>
-        <TrendingUp className="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-
-      <CardContent>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={futureData}
-              margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis
-                dataKey="dateLabel"
-                angle={-20}
-                textAnchor="end"
-                height={50}
-                tickMargin={10}
-              />
-              <YAxis allowDecimals={false} domain={[0, yMax]} />
-              <ReTooltip />
-              <Legend verticalAlign="top" height={36} />
-              <Line
-                type="monotone"
-                dataKey="spending"
-                stroke="hsl(var(--primary))"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                name="Spending"
-              />
-              <Line
-                type="monotone"
-                dataKey="forecast"
-                stroke="hsl(var(--chart-3))"
-                strokeWidth={2}
-                strokeDasharray="5 5"
-                dot={{ r: 3 }}
-                name="Forecast"
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-        <p className="text-xs text-muted-foreground mt-4 text-center">
-          Based on your recent spending trends.
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
 
 interface Bill {
   id: string;
@@ -204,6 +22,7 @@ interface Bill {
 export default function FinancesPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { isCalmMode } = useCalmMode();
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
@@ -409,53 +228,15 @@ export default function FinancesPage() {
   const balance = totalIncome - totalExpenses;
   const trend = balance >= 0 ? "up" : "down";
 
-  const summaryChartData = useMemo(() => {
-    const days = Array.from({ length: 5 }).map((_, i) => {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() - (4 - i));
-      return {
-        key: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-        date: d,
-        income: 0,
-        expenses: 0,
-      };
-    });
-
-    transactions.forEach((tx) => {
-      const txDate = new Date(tx.date);
-      txDate.setHours(0, 0, 0, 0);
-      const label = txDate.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      });
-      const entry = days.find((d) => d.key === label);
-      if (!entry) return;
-      const amt = parseFloat(tx.amount);
-      if (amt > 0) entry.income += amt;
-      else entry.expenses += Math.abs(amt);
-    });
-
-    return days.map((d) => ({
-      day: d.key,
-      income: d.income,
-      expenses: d.expenses,
-    }));
-  }, [transactions]);
-
-  const forecastData = summaryChartData.map((d) => ({
-    month: d.day,
-    spending: d.expenses,
-    forecast: d.expenses * 1.05,
-  }));
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Finances</h1>
           <p className="text-muted-foreground">
-            Manage your budget, track transactions, and view summaries
+            {isCalmMode
+              ? "Track your transactions and bills"
+              : "Manage your budget, track transactions, and view summaries"}
           </p>
         </div>
         <Button
@@ -559,14 +340,87 @@ export default function FinancesPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <FinanceSummaryCard
-          balance={balance}
-          income={totalIncome}
-          expenses={totalExpenses}
-          trend={trend}
-          chartData={summaryChartData}
-        />
-        <BudgetForecast data={forecastData} />
+        {/* Finance Summary - Simplified in Calm Mode */}
+        <Card className="h-full" data-testid="card-finance-summary">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-base font-semibold">
+              Finance Summary
+            </CardTitle>
+            {!isCalmMode && (
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            )}
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Current Balance</p>
+              <p className="text-3xl font-bold">${balance.toFixed(2)}</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs text-muted-foreground">Income</p>
+                <p className="text-lg font-semibold text-green-600">
+                  +${totalIncome.toFixed(2)}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Expenses</p>
+                <p className="text-lg font-semibold text-red-600">
+                  -${totalExpenses.toFixed(2)}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 text-sm">
+              {trend === "up" ? (
+                <>
+                  <TrendingUp className="h-4 w-4 text-green-600" />
+                  <span className="text-green-600">Spending under control</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-red-600">↓</span>
+                  <span className="text-red-600">Watch your spending</span>
+                </>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Budget Forecast - Text only in Calm Mode */}
+        <Card className="h-full" data-testid="card-budget-forecast">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-base font-semibold">
+              Budget Forecast
+            </CardTitle>
+            {!isCalmMode && (
+              <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            )}
+          </CardHeader>
+
+          <CardContent>
+            <div
+              className={
+                isCalmMode ? "py-8" : "h-64 flex items-center justify-center"
+              }
+            >
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground mb-4">
+                  Estimated next month
+                </p>
+                <p className="text-4xl font-bold text-primary mb-2">
+                  ${(totalExpenses * 1.1).toFixed(2)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Based on current spending (10% buffer)
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Transactions List */}
         <Card className="max-h-[450px] overflow-y-auto">
           <CardHeader>
             <CardTitle>Transactions</CardTitle>
@@ -581,7 +435,10 @@ export default function FinancesPage() {
                 {transactions.map((tx) => (
                   <div
                     key={tx.id}
-                    className="flex justify-between items-center p-3 rounded-lg bg-muted/50"
+                    className={`
+                        flex justify-between items-center p-3 rounded-lg 
+                        ${isCalmMode ? "bg-muted/30" : "bg-muted/50"}
+                      `}
                   >
                     <div>
                       <p className="font-medium">{tx.merchant}</p>
@@ -610,7 +467,10 @@ export default function FinancesPage() {
         </Card>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      {/* Bills Section - Single card in Calm Mode */}
+      <div
+        className={`grid gap-6 ${isCalmMode ? "md:grid-cols-1" : "md:grid-cols-2"}`}
+      >
         <Card className="flex flex-col h-[28rem]">
           <CardHeader>
             <CardTitle>Pending Bills</CardTitle>
@@ -711,36 +571,39 @@ export default function FinancesPage() {
           </div>
         </Card>
 
-        <Card className="flex flex-col h-[28rem]">
-          <CardHeader>
-            <CardTitle>Suggested Payments</CardTitle>
-          </CardHeader>
+        {/* Suggested Payments - HIDDEN in Calm Mode */}
+        {!isCalmMode && (
+          <Card className="flex flex-col h-[28rem]">
+            <CardHeader>
+              <CardTitle>Suggested Payments</CardTitle>
+            </CardHeader>
 
-          <CardContent className="flex-1 overflow-y-auto space-y-2">
-            {bills.filter((b) => !b.paid).length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">
-                All bills paid 🎉
-              </p>
-            ) : (
-              bills
-                .filter((b) => !b.paid)
-                .map((b) => (
-                  <div
-                    key={b.id}
-                    className="flex justify-between items-center p-2 rounded-md bg-card hover:bg-accent transition-colors"
-                  >
-                    <div>
-                      <p className="font-medium">{b.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Due {new Date(b.dueDate).toLocaleDateString()}
-                      </p>
+            <CardContent className="flex-1 overflow-y-auto space-y-2">
+              {bills.filter((b) => !b.paid).length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">
+                  All bills paid 🎉
+                </p>
+              ) : (
+                bills
+                  .filter((b) => !b.paid)
+                  .map((b) => (
+                    <div
+                      key={b.id}
+                      className="flex justify-between items-center p-2 rounded-md bg-card hover:bg-accent transition-colors"
+                    >
+                      <div>
+                        <p className="font-medium">{b.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Due {new Date(b.dueDate).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <p className="font-semibold">${b.amount.toFixed(2)}</p>
                     </div>
-                    <p className="font-semibold">${b.amount.toFixed(2)}</p>
-                  </div>
-                ))
-            )}
-          </CardContent>
-        </Card>
+                  ))
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
