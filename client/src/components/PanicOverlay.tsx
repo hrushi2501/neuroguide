@@ -1,21 +1,27 @@
-import { X, Phone, Mail, Users, Bot } from "lucide-react";
+import { useEffect, useState } from "react";
+import { X, Phone, Mail, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-interface EmergencyContact {
-  id: string;
-  name: string;
-  relation: string;
-  phone: string;
-  email?: string;
-}
+import { useAuth } from "@/lib/auth";
+import { localStorageManager } from "@/lib/localStorage";
+import type { EmergencyContact } from "@shared/schema";
 
 interface PanicOverlayProps {
   open: boolean;
   onClose: () => void;
-  contacts: EmergencyContact[];
 }
 
-export function PanicOverlay({ open, onClose, contacts }: PanicOverlayProps) {
+export function PanicOverlay({ open, onClose }: PanicOverlayProps) {
+  const { user } = useAuth();
+  const [contacts, setContacts] = useState<EmergencyContact[]>([]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    // Get all emergency contacts from localStorage
+    const allContacts = localStorageManager.getEmergencyContacts();
+    setContacts(allContacts);
+  }, [user]);
+
   if (!open) return null;
 
   return (
@@ -117,21 +123,14 @@ export function PanicOverlay({ open, onClose, contacts }: PanicOverlayProps) {
               Go to Community
             </Button>
 
-            <Button
-              size="lg"
-              className="w-full bg-purple-500/80 hover:bg-purple-500 
-                         text-white transition-all shadow-md rounded-xl"
-              onClick={() => {
-                // 🧠 Trigger existing chatbot (n8n)
-                const chatbotButton = document.querySelector<HTMLButtonElement>(
-                  '[data-testid="button-chatbot"]',
-                );
-                if (chatbotButton) chatbotButton.click();
-              }}
-            >
-              <Bot className="h-5 w-5 mr-2" />
-              Talk to AI Assistant
-            </Button>
+            {/* 🌸 Divider and calming text */}
+            <div className="my-4">
+              <div className="h-px bg-white/20 mb-3" />
+              <p className="text-sm text-white/70 text-center leading-relaxed">
+                Feeling panicked or anxious? You can gently talk to the chatbot
+                below — it’s here to listen and help you feel calm.
+              </p>
+            </div>
           </div>
         </div>
       </div>
