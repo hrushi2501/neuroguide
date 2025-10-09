@@ -1,4 +1,11 @@
-import type { Profile, Transaction, Task, Settings, EmergencyContact, Category } from "@shared/schema";
+import type {
+  Profile,
+  Transaction,
+  Task,
+  Settings,
+  EmergencyContact,
+  Category,
+} from "@shared/schema";
 import { localStorageManager } from "./localStorage";
 
 const CATEGORIES = [
@@ -12,13 +19,62 @@ const CATEGORIES = [
 ];
 
 const MERCHANTS: Record<string, string[]> = {
-  Food: ["Whole Foods", "Trader Joe's", "Starbucks", "Chipotle", "Pizza Hut", "McDonald's", "Subway", "Panera Bread"],
-  Transport: ["Uber", "Lyft", "Shell Gas", "Chevron", "Metro Card", "Parking Meter"],
-  Bills: ["Electric Company", "Internet Provider", "Water Utility", "Phone Bill", "Rent Payment"],
-  Entertainment: ["Netflix", "Spotify", "Movie Theater", "Concert Tickets", "Amazon Prime", "Gaming Store"],
-  Shopping: ["Amazon", "Target", "Walmart", "Best Buy", "IKEA", "Home Depot", "Clothing Store"],
-  Healthcare: ["CVS Pharmacy", "Doctor's Office", "Dentist", "Health Insurance", "Gym Membership"],
-  Other: ["Online Course", "Book Store", "Coffee Shop", "Pet Store", "Donation"],
+  Food: [
+    "Whole Foods",
+    "Trader Joe's",
+    "Starbucks",
+    "Chipotle",
+    "Pizza Hut",
+    "McDonald's",
+    "Subway",
+    "Panera Bread",
+  ],
+  Transport: [
+    "Uber",
+    "Lyft",
+    "Shell Gas",
+    "Chevron",
+    "Metro Card",
+    "Parking Meter",
+  ],
+  Bills: [
+    "Electric Company",
+    "Internet Provider",
+    "Water Utility",
+    "Phone Bill",
+    "Rent Payment",
+  ],
+  Entertainment: [
+    "Netflix",
+    "Spotify",
+    "Movie Theater",
+    "Concert Tickets",
+    "Amazon Prime",
+    "Gaming Store",
+  ],
+  Shopping: [
+    "Amazon",
+    "Target",
+    "Walmart",
+    "Best Buy",
+    "IKEA",
+    "Home Depot",
+    "Clothing Store",
+  ],
+  Healthcare: [
+    "CVS Pharmacy",
+    "Doctor's Office",
+    "Dentist",
+    "Health Insurance",
+    "Gym Membership",
+  ],
+  Other: [
+    "Online Course",
+    "Book Store",
+    "Coffee Shop",
+    "Pet Store",
+    "Donation",
+  ],
 };
 
 const AMOUNTS: Record<string, [number, number]> = {
@@ -38,7 +94,12 @@ function randomAmount(min: number, max: number): number {
 function randomDate(daysAgo: number): Date {
   const date = new Date();
   date.setDate(date.getDate() - daysAgo);
-  date.setHours(Math.floor(Math.random() * 24), Math.floor(Math.random() * 60), 0, 0);
+  date.setHours(
+    Math.floor(Math.random() * 24),
+    Math.floor(Math.random() * 60),
+    0,
+    0,
+  );
   return date;
 }
 
@@ -48,7 +109,7 @@ function randomElement<T>(array: T[]): T {
 
 export function generateDemoData(): void {
   const userId = "user_demo";
-  
+
   const profile: Profile = {
     id: `profile_${Date.now()}`,
     userId,
@@ -83,16 +144,16 @@ export function generateDemoData(): void {
 
   const transactions: Transaction[] = [];
   const daysToGenerate = 60;
-  
+
   for (let day = 0; day < daysToGenerate; day++) {
     const transactionsPerDay = Math.floor(Math.random() * 6) + 3;
-    
+
     for (let i = 0; i < transactionsPerDay; i++) {
       const category = randomElement(CATEGORIES);
       const merchant = randomElement(MERCHANTS[category.name]);
       const [min, max] = AMOUNTS[category.name];
       const amount = -randomAmount(min, max);
-      
+
       transactions.push({
         id: `tx_${Date.now()}_${day}_${i}_${Math.random()}`,
         userId,
@@ -124,7 +185,9 @@ export function generateDemoData(): void {
     });
   }
 
-  transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  transactions.sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+  );
 
   const tasks: Task[] = [
     {
@@ -136,6 +199,8 @@ export function generateDemoData(): void {
       status: "todo",
       recurrenceRule: null,
       reminderChannels: null,
+      isRecurring: null,
+      daysOfWeek: null,
       createdAt: new Date(),
     },
     {
@@ -147,6 +212,8 @@ export function generateDemoData(): void {
       status: "todo",
       recurrenceRule: null,
       reminderChannels: null,
+      isRecurring: null,
+      daysOfWeek: null,
       createdAt: new Date(),
     },
     {
@@ -158,6 +225,8 @@ export function generateDemoData(): void {
       status: "todo",
       recurrenceRule: null,
       reminderChannels: null,
+      isRecurring: null,
+      daysOfWeek: null,
       createdAt: new Date(),
     },
     {
@@ -169,6 +238,8 @@ export function generateDemoData(): void {
       status: "done",
       recurrenceRule: null,
       reminderChannels: null,
+      isRecurring: null,
+      daysOfWeek: null,
       createdAt: new Date(),
     },
   ];

@@ -27,12 +27,12 @@ export default function CommunityPage() {
   const handlePost = () => {
     if (!newPost.trim()) return;
 
-    const newPostData = localStorageManager.addCommunityPost({
+    localStorageManager.addCommunityPost({
       userId: user?.id || null,
       content: newPost,
     });
 
-    setPosts([newPostData, ...localStorageManager.getCommunityPosts()]);
+    setPosts(localStorageManager.getCommunityPosts());
     setNewPost("");
     toast({ title: "Post shared with the community!" });
   };
@@ -45,12 +45,9 @@ export default function CommunityPage() {
   const handleReply = (postId: string) => {
     if (!replyContent.trim()) return;
 
-    const updatedPosts = localStorageManager.addReply(
-      postId,
-      postId,
-      replyContent
-    );
-    setPosts(updatedPosts);
+    localStorageManager.addReply(postId, postId, replyContent);
+    setPosts(localStorageManager.getCommunityPosts());
+
     setReplyContent("");
     setReplyingTo(null);
     toast({ title: "Reply posted!" });
@@ -144,12 +141,16 @@ export default function CommunityPage() {
                         >
                           <ThumbsUp className="h-4 w-4" />
                         </Button>
-                        <span className="text-xs font-medium">{post.score || 0}</span>
+                        <span className="text-xs font-medium">
+                          {post.score || 0}
+                        </span>
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleVote(post.id, "down")}
-                          className={post.voted === "down" ? "text-destructive" : ""}
+                          className={
+                            post.voted === "down" ? "text-destructive" : ""
+                          }
                           data-testid={`button-downvote-${post.id}`}
                         >
                           <ThumbsDown className="h-4 w-4" />
@@ -159,12 +160,17 @@ export default function CommunityPage() {
                         variant="ghost"
                         size="sm"
                         className="gap-2"
-                        onClick={() => setReplyingTo(replyingTo === post.id ? null : post.id)}
+                        onClick={() =>
+                          setReplyingTo(replyingTo === post.id ? null : post.id)
+                        }
                         data-testid={`button-reply-${post.id}`}
                       >
                         <MessageSquare className="h-4 w-4" />
                         <span className="text-xs">
-                          Reply {post.commentsCount && parseInt(post.commentsCount) > 0 && `(${post.commentsCount})`}
+                          Reply{" "}
+                          {post.commentsCount &&
+                            parseInt(post.commentsCount) > 0 &&
+                            `(${post.commentsCount})`}
                         </span>
                       </Button>
                     </div>
@@ -210,15 +216,21 @@ export default function CommunityPage() {
                             <div className="flex items-center gap-2">
                               <Avatar className="h-6 w-6">
                                 <AvatarFallback className="text-xs">
-                                  {!reply.userId ? "?" : reply.userId[0]?.toUpperCase() || "U"}
+                                  {!reply.userId
+                                    ? "?"
+                                    : reply.userId[0]?.toUpperCase() || "U"}
                                 </AvatarFallback>
                               </Avatar>
                               <p className="text-xs font-medium">
-                                {!reply.userId ? "Anonymous" : `User ${reply.userId.slice(0, 6)}`}
+                                {!reply.userId
+                                  ? "Anonymous"
+                                  : `User ${reply.userId.slice(0, 6)}`}
                               </p>
                               <span className="text-xs text-muted-foreground">
                                 {reply.createdAt
-                                  ? new Date(reply.createdAt).toLocaleDateString()
+                                  ? new Date(
+                                      reply.createdAt,
+                                    ).toLocaleDateString()
                                   : "Just now"}
                               </span>
                             </div>
@@ -228,16 +240,24 @@ export default function CommunityPage() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleVote(reply.id, "up")}
-                                className={reply.voted === "up" ? "text-primary" : ""}
+                                className={
+                                  reply.voted === "up" ? "text-primary" : ""
+                                }
                               >
                                 <ThumbsUp className="h-3 w-3" />
                               </Button>
-                              <span className="text-xs">{reply.score || 0}</span>
+                              <span className="text-xs">
+                                {reply.score || 0}
+                              </span>
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleVote(reply.id, "down")}
-                                className={reply.voted === "down" ? "text-destructive" : ""}
+                                className={
+                                  reply.voted === "down"
+                                    ? "text-destructive"
+                                    : ""
+                                }
                               >
                                 <ThumbsDown className="h-3 w-3" />
                               </Button>

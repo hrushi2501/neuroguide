@@ -31,53 +31,94 @@ export default function TasksPage() {
     setIsLoading(false);
   }, []);
 
-  // ✅ Expand recurring tasks into the next 7 days (Date objects only)
+  const normalizeDate = (d: Date) => {
+    const n = new Date(d);
+    n.setHours(0, 0, 0, 0);
+    return n;
+  };
+
+  // ✅ Expand recurring tasks for next 7 days, avoiding duplicates
   const expandRecurringTasks = (tasks: Task[]): Task[] => {
-    const now = new Date();
+    const now = normalizeDate(new Date());
     const next7 = Array.from({ length: 7 }).map((_, i) => {
-      const d = new Date();
+      const d = new Date(now);
       d.setDate(now.getDate() + i);
       return d;
     });
 
     const expanded: Task[] = [];
+    const seen = new Set<string>();
 
     for (const task of tasks) {
       if (task.isRecurring && task.daysOfWeek?.length) {
         for (const day of next7) {
           const dayName = weekdays[day.getDay()];
           if (task.daysOfWeek.includes(dayName)) {
-            expanded.push({
-              ...task,
-              id: `${task.id}-${day.toISOString().split("T")[0]}`,
-              dueDate: new Date(day), // ✅ FIXED: Date object, not string
-              title: `${task.title} (${dayName})`,
-            });
+            const id = `${task.id}-${day.toISOString().split("T")[0]}`;
+            if (!seen.has(id)) {
+              seen.add(id);
+              expanded.push({
+                ...task,
+                id,
+                dueDate: normalizeDate(day),
+                title: `${task.title} (${dayName})`,
+              });
+            }
           }
         }
       } else {
-        expanded.push(task);
+        const id = task.id;
+        if (!seen.has(id)) {
+          seen.add(id);
+          expanded.push(task);
+        }
       }
     }
 
     return expanded;
   };
 
-  const sortTasksByDate = (tasks: Task[]) => {
-    return [...tasks].sort((a, b) => {
+  const sortTasksByDate = (tasks: Task[]) =>
+    [...tasks].sort((a, b) => {
       const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
       const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
       return dateA - dateB;
     });
-  };
 
   const handleCreateTask = () => {
-    if (!newTask.trim()) return;
+    if (!newTask.trim()) {
+      toast({ title: "Task title cannot be empty", variant: "destructive" });
+      return;
+    }
+
+    if (!newTaskDueDate) {
+      toast({ title: "Please select a due date", variant: "destructive" });
+      return;
+    }
+
+    const due = normalizeDate(new Date(newTaskDueDate));
+    const today = normalizeDate(new Date());
+
+    if (due < today) {
+      toast({
+        title: "Due date cannot be in the past",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (isRecurring && selectedDays.length === 0) {
+      toast({
+        title: "Select at least one weekday for recurring tasks",
+        variant: "destructive",
+      });
+      return;
+    }
 
     const newTaskData = {
       userId: user?.id || "demo",
       title: newTask,
-      dueDate: newTaskDueDate ? new Date(newTaskDueDate) : undefined, // ✅ Correct Date type
+      dueDate: due,
       status: "todo" as const,
       isRecurring: isRecurring || undefined,
       daysOfWeek: isRecurring ? selectedDays : undefined,
@@ -86,7 +127,6 @@ export default function TasksPage() {
     localStorageManager.addTask(newTaskData);
     const updated = localStorageManager.getTasks();
     const expanded = expandRecurringTasks(updated);
-
     setTasks(sortTasksByDate(expanded));
     setNewTask("");
     setNewTaskDueDate("");
@@ -101,9 +141,14 @@ export default function TasksPage() {
   };
 
   const toggleTask = (task: Task) => {
-    const updated = localStorageManager.updateTask(task.id.split("-")[0], {
+    const baseId = task.id.split("-")[0];
+    const exists = localStorageManager.getTasks().some((t) => t.id === baseId);
+    if (!exists) return;
+
+    const updated = localStorageManager.updateTask(baseId, {
       status: task.status === "done" ? "todo" : "done",
     });
+
     if (updated) {
       const refreshed = expandRecurringTasks(localStorageManager.getTasks());
       setTasks(sortTasksByDate(refreshed));
@@ -115,10 +160,8 @@ export default function TasksPage() {
     const allTasks = localStorageManager.getTasks();
     const filtered = allTasks.filter((t) => t.id !== baseId);
     localStorageManager.setTasks(filtered);
-
     const refreshed = expandRecurringTasks(filtered);
     setTasks(sortTasksByDate(refreshed));
-
     toast({ title: "Task deleted" });
   };
 
@@ -128,11 +171,10 @@ export default function TasksPage() {
     );
   };
 
-  if (isLoading) {
+  if (isLoading)
     return (
       <div className="flex items-center justify-center h-64">Loading...</div>
     );
-  }
 
   return (
     <div className="space-y-6">
@@ -154,12 +196,13 @@ export default function TasksPage() {
               placeholder="Task title..."
               value={newTask}
               onChange={(e) => setNewTask(e.target.value)}
-              onKeyPress={(e) => e.key === "Enter" && handleCreateTask()}
+              onKeyDown={(e) => e.key === "Enter" && handleCreateTask()}
               className="flex-1 min-w-[200px]"
             />
             <Input
               type="date"
               value={newTaskDueDate}
+              min={new Date().toISOString().split("T")[0]}
               onChange={(e) => setNewTaskDueDate(e.target.value)}
               className="w-48"
             />
@@ -228,7 +271,7 @@ export default function TasksPage() {
               {tasks.map((task) => (
                 <div
                   key={task.id}
-                  className="flex items-center justify-between p-3 rounded-md hover-elevate"
+                  className="flex items-center justify-between p-3 rounded-md hover:shadow-md transition"
                 >
                   <div className="flex items-center gap-3 flex-1">
                     <Checkbox

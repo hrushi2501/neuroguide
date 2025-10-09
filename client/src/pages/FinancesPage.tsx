@@ -23,9 +23,6 @@ import {
   Legend,
 } from "recharts";
 
-// ----------------------------------------------------------------------
-// FinanceSummaryCard
-// ----------------------------------------------------------------------
 interface FinanceSummaryCardProps {
   balance: number;
   income: number;
@@ -116,27 +113,29 @@ function FinanceSummaryCard({
   );
 }
 
-// ----------------------------------------------------------------------
-// BudgetForecast
-// ----------------------------------------------------------------------
 interface BudgetForecastProps {
   data: { month: string; spending: number; forecast: number; date?: Date }[];
 }
 
 function BudgetForecast({ data }: BudgetForecastProps) {
+  const today = new Date();
+  const futureData = data.map((d, i) => {
+    const futureDate = new Date(today);
+    futureDate.setDate(today.getDate() + i);
+    return {
+      ...d,
+      dateLabel: futureDate.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      }),
+    };
+  });
+
   const maxValue = Math.max(
-    ...data.map((d) => Math.max(d.spending || 0, d.forecast || 0)),
+    ...futureData.map((d) => Math.max(d.spending || 0, d.forecast || 0)),
     0,
   );
   const yMax = Math.ceil(maxValue * 1.15 || 100);
-
-  const formattedData = data.map((d) => ({
-    ...d,
-    dateLabel: (d.date || new Date()).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    }),
-  }));
 
   return (
     <Card className="h-full" data-testid="card-budget-forecast">
@@ -151,7 +150,7 @@ function BudgetForecast({ data }: BudgetForecastProps) {
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
-              data={formattedData}
+              data={futureData}
               margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
             >
               <CartesianGrid strokeDasharray="3 3" />
@@ -193,9 +192,6 @@ function BudgetForecast({ data }: BudgetForecastProps) {
   );
 }
 
-// ----------------------------------------------------------------------
-// Main FinancesPage
-// ----------------------------------------------------------------------
 interface Bill {
   id: string;
   name: string;
@@ -210,10 +206,10 @@ export default function FinancesPage() {
   const { toast } = useToast();
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [profile, setProfile] = useState<Profile | null>(null);
   const [bills, setBills] = useState<Bill[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
   const [showAddBillForm, setShowAddBillForm] = useState(false);
+  const [loadingTx, setLoadingTx] = useState(false);
 
   const [newTransaction, setNewTransaction] = useState({
     merchant: "",
@@ -229,12 +225,9 @@ export default function FinancesPage() {
     dueDate: new Date().toISOString().split("T")[0],
   });
 
-  // Load data
   useEffect(() => {
     const tx = localStorageManager.getTransactions();
-    const profileData = localStorageManager.getProfile();
     setTransactions(tx);
-    setProfile(profileData);
     setBills([
       {
         id: "bill-electricity",
@@ -253,8 +246,7 @@ export default function FinancesPage() {
     ]);
   }, []);
 
-  // Add transaction
-  const handleAddTransaction = () => {
+  const handleAddTransaction = async () => {
     if (!newTransaction.merchant || !newTransaction.amount) {
       toast({
         title: "Error",
@@ -264,11 +256,52 @@ export default function FinancesPage() {
       return;
     }
 
+    const selectedDate = new Date(newTransaction.date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (selectedDate > today) {
+      toast({
+        title: "Invalid Date",
+        description: "You cannot add a transaction for a future date.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const amt = parseFloat(newTransaction.amount);
+    if (Number.isNaN(amt)) {
+      toast({
+        title: "Invalid Amount",
+        description: "Please enter a valid number for amount.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (newTransaction.type === "income" && amt < 0) {
+      toast({
+        title: "Error",
+        description: "Income cannot be negative.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (newTransaction.type === "expense" && amt > 0) {
+      toast({
+        title: "Error",
+        description: "Expense cannot be positive.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setLoadingTx(true);
+
     const signed =
       newTransaction.type === "expense" ? -Math.abs(amt) : Math.abs(amt);
 
-    localStorageManager.addTransaction({
+    const created = localStorageManager.addTransaction({
       userId: user?.id || "demo",
       merchant: newTransaction.merchant,
       amount: signed.toString(),
@@ -286,15 +319,28 @@ export default function FinancesPage() {
       type: "expense",
     });
     setShowAddForm(false);
+    setLoadingTx(false);
     toast({ title: "Transaction added successfully" });
   };
 
-  // Add bill
   const handleAddBill = () => {
     if (!newBill.name || !newBill.amount || !newBill.dueDate) {
       toast({
         title: "Error",
         description: "Please fill in all fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const dueDate = new Date(newBill.dueDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (dueDate < today) {
+      toast({
+        title: "Invalid Date",
+        description: "Bill due date cannot be in the past.",
         variant: "destructive",
       });
       return;
@@ -318,7 +364,6 @@ export default function FinancesPage() {
     toast({ title: "Bill added successfully" });
   };
 
-  // Bill paid/unpaid logic
   const handleBillUpdate = (id: string, updates: Partial<Bill>) => {
     const bill = bills.find((b) => b.id === id);
     if (!bill) return;
@@ -340,9 +385,11 @@ export default function FinancesPage() {
         ),
       );
       setTransactions(localStorageManager.getTransactions());
-    } else if (!newPaid && bill.paid) {
+    } else if (!newPaid && bill.paid && bill.txId) {
       const all = localStorageManager.getTransactions();
-      const filtered = all.filter((t) => t.id !== bill.txId);
+      const filtered = all.filter(
+        (t) => !(t.id === bill.txId && t.userId === (user?.id || "demo")),
+      );
       localStorageManager.setTransactions(filtered);
       setTransactions(filtered);
       setBills((prev) =>
@@ -351,9 +398,6 @@ export default function FinancesPage() {
     }
   };
 
-  // ----------------------------------------------------------------------
-  // Derived Math
-  // ----------------------------------------------------------------------
   const totalIncome = transactions
     .filter((t) => parseFloat(t.amount) > 0)
     .reduce((s, t) => s + parseFloat(t.amount), 0);
@@ -365,10 +409,10 @@ export default function FinancesPage() {
   const balance = totalIncome - totalExpenses;
   const trend = balance >= 0 ? "up" : "down";
 
-  // Chart Data
   const summaryChartData = useMemo(() => {
     const days = Array.from({ length: 5 }).map((_, i) => {
       const d = new Date();
+      d.setHours(0, 0, 0, 0);
       d.setDate(d.getDate() - (4 - i));
       return {
         key: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
@@ -379,7 +423,9 @@ export default function FinancesPage() {
     });
 
     transactions.forEach((tx) => {
-      const label = new Date(tx.date).toLocaleDateString("en-US", {
+      const txDate = new Date(tx.date);
+      txDate.setHours(0, 0, 0, 0);
+      const label = txDate.toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
       });
@@ -403,12 +449,8 @@ export default function FinancesPage() {
     forecast: d.expenses * 1.05,
   }));
 
-  // ----------------------------------------------------------------------
-  // UI
-  // ----------------------------------------------------------------------
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Finances</h1>
@@ -425,7 +467,6 @@ export default function FinancesPage() {
         </Button>
       </div>
 
-      {/* Add Transaction Form */}
       {showAddForm && (
         <Card>
           <CardHeader>
@@ -494,6 +535,7 @@ export default function FinancesPage() {
                 <Input
                   type="date"
                   value={newTransaction.date}
+                  max={new Date().toISOString().split("T")[0]}
                   onChange={(e) =>
                     setNewTransaction({
                       ...newTransaction,
@@ -505,7 +547,9 @@ export default function FinancesPage() {
             </div>
 
             <div className="flex gap-2 mt-4">
-              <Button onClick={handleAddTransaction}>Add Transaction</Button>
+              <Button onClick={handleAddTransaction} disabled={loadingTx}>
+                {loadingTx ? "Adding..." : "Add Transaction"}
+              </Button>
               <Button variant="outline" onClick={() => setShowAddForm(false)}>
                 Cancel
               </Button>
@@ -514,7 +558,6 @@ export default function FinancesPage() {
         </Card>
       )}
 
-      {/* Summary + Forecast + Transactions */}
       <div className="grid gap-6 lg:grid-cols-3">
         <FinanceSummaryCard
           balance={balance}
@@ -545,6 +588,9 @@ export default function FinancesPage() {
                       <p className="text-xs text-muted-foreground">
                         {tx.category}
                       </p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(tx.date).toLocaleDateString()}
+                      </p>
                     </div>
                     <p
                       className={`font-semibold ${
@@ -564,139 +610,138 @@ export default function FinancesPage() {
         </Card>
       </div>
 
-      {/* Bills section — equal height */}
-<div className="grid md:grid-cols-2 gap-6">
-  {/* Pending Bills */}
-  <Card className="flex flex-col h-[28rem]">
-    <CardHeader>
-      <CardTitle>Pending Bills</CardTitle>
-    </CardHeader>
+      <div className="grid md:grid-cols-2 gap-6">
+        <Card className="flex flex-col h-[28rem]">
+          <CardHeader>
+            <CardTitle>Pending Bills</CardTitle>
+          </CardHeader>
 
-    <CardContent className="flex-1 overflow-y-auto space-y-2">
-      {bills.map((bill) => (
-        <div
-          key={bill.id}
-          className={`flex justify-between items-center p-2 rounded-md ${
-            bill.paid ? "bg-muted/60" : "bg-card hover:bg-accent"
-          }`}
-        >
-          <div>
-            <p className="font-medium">{bill.name}</p>
-            <p className="text-xs text-muted-foreground">
-              Due {new Date(bill.dueDate).toLocaleDateString()}
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <p>${bill.amount.toFixed(2)}</p>
-            <Button
-              size="sm"
-              variant={bill.paid ? "secondary" : "default"}
-              onClick={() => handleBillUpdate(bill.id, { paid: !bill.paid })}
-            >
-              {bill.paid ? "Undo" : "Mark Paid"}
-            </Button>
-          </div>
-        </div>
-      ))}
-    </CardContent>
+          <CardContent className="flex-1 overflow-y-auto space-y-2">
+            {bills.map((bill) => (
+              <div
+                key={bill.id}
+                className={`flex justify-between items-center p-2 rounded-md ${
+                  bill.paid ? "bg-muted/60" : "bg-card hover:bg-accent"
+                }`}
+              >
+                <div>
+                  <p className="font-medium">{bill.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Due {new Date(bill.dueDate).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-2">
+                  <p>${bill.amount.toFixed(2)}</p>
+                  <Button
+                    size="sm"
+                    variant={bill.paid ? "secondary" : "default"}
+                    onClick={() =>
+                      handleBillUpdate(bill.id, { paid: !bill.paid })
+                    }
+                  >
+                    {bill.paid ? "Undo" : "Mark Paid"}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
 
-    {/* Add Bill Button + Form */}
-    <div className="border-t border-border p-3">
-      <Button
-        className="w-full"
-        onClick={() => setShowAddBillForm((prev) => !prev)}
-      >
-        {showAddBillForm ? "Cancel" : "+ Add Bill"}
-      </Button>
-
-      {showAddBillForm && (
-        <div className="mt-4 space-y-3 animate-in fade-in slide-in-from-top-2">
-          <div>
-            <Label htmlFor="billName">Bill Name</Label>
-            <Input
-              id="billName"
-              placeholder="e.g. Rent, Internet"
-              value={newBill.name}
-              onChange={(e) =>
-                setNewBill((prev) => ({ ...prev, name: e.target.value }))
-              }
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="billAmount">Amount</Label>
-            <Input
-              id="billAmount"
-              type="number"
-              placeholder="e.g. 150"
-              value={newBill.amount}
-              onChange={(e) =>
-                setNewBill((prev) => ({ ...prev, amount: e.target.value }))
-              }
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="billDueDate">Due Date</Label>
-            <Input
-              id="billDueDate"
-              type="date"
-              value={newBill.dueDate}
-              onChange={(e) =>
-                setNewBill((prev) => ({ ...prev, dueDate: e.target.value }))
-              }
-            />
-          </div>
-
-          <div className="flex gap-2 pt-2">
-            <Button className="w-full" onClick={handleAddBill}>
-              Save Bill
-            </Button>
+          <div className="border-t border-border p-3">
             <Button
               className="w-full"
-              variant="outline"
-              onClick={() => setShowAddBillForm(false)}
+              onClick={() => setShowAddBillForm((p) => !p)}
             >
-              Cancel
+              {showAddBillForm ? "Cancel" : "+ Add Bill"}
             </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  </Card>
 
-  {/* Suggested Payments */}
-  <Card className="flex flex-col h-[28rem]">
-    <CardHeader>
-      <CardTitle>Suggested Payments</CardTitle>
-    </CardHeader>
+            {showAddBillForm && (
+              <div className="mt-4 space-y-3 animate-in fade-in slide-in-from-top-2">
+                <div>
+                  <Label htmlFor="billName">Bill Name</Label>
+                  <Input
+                    id="billName"
+                    placeholder="e.g. Rent, Internet"
+                    value={newBill.name}
+                    onChange={(e) =>
+                      setNewBill((p) => ({ ...p, name: e.target.value }))
+                    }
+                  />
+                </div>
 
-    <CardContent className="flex-1 overflow-y-auto space-y-2">
-      {bills.filter((b) => !b.paid).length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-8">
-          All bills paid 🎉
-        </p>
-      ) : (
-        bills
-          .filter((b) => !b.paid)
-          .map((b) => (
-            <div
-              key={b.id}
-              className="flex justify-between items-center p-2 rounded-md bg-card hover:bg-accent transition-colors"
-            >
-              <div>
-                <p className="font-medium">{b.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  Due {new Date(b.dueDate).toLocaleDateString()}
-                </p>
+                <div>
+                  <Label htmlFor="billAmount">Amount</Label>
+                  <Input
+                    id="billAmount"
+                    type="number"
+                    placeholder="e.g. 150"
+                    value={newBill.amount}
+                    onChange={(e) =>
+                      setNewBill((p) => ({ ...p, amount: e.target.value }))
+                    }
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="billDueDate">Due Date</Label>
+                  <Input
+                    id="billDueDate"
+                    type="date"
+                    value={newBill.dueDate}
+                    min={new Date().toISOString().split("T")[0]}
+                    onChange={(e) =>
+                      setNewBill((p) => ({ ...p, dueDate: e.target.value }))
+                    }
+                  />
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <Button className="w-full" onClick={handleAddBill}>
+                    Save Bill
+                  </Button>
+                  <Button
+                    className="w-full"
+                    variant="outline"
+                    onClick={() => setShowAddBillForm(false)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
               </div>
-              <p className="font-semibold">${b.amount.toFixed(2)}</p>
-            </div>
-          ))
-      )}
-    </CardContent>
-  </Card>
-</div>
+            )}
+          </div>
+        </Card>
+
+        <Card className="flex flex-col h-[28rem]">
+          <CardHeader>
+            <CardTitle>Suggested Payments</CardTitle>
+          </CardHeader>
+
+          <CardContent className="flex-1 overflow-y-auto space-y-2">
+            {bills.filter((b) => !b.paid).length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">
+                All bills paid 🎉
+              </p>
+            ) : (
+              bills
+                .filter((b) => !b.paid)
+                .map((b) => (
+                  <div
+                    key={b.id}
+                    className="flex justify-between items-center p-2 rounded-md bg-card hover:bg-accent transition-colors"
+                  >
+                    <div>
+                      <p className="font-medium">{b.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Due {new Date(b.dueDate).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <p className="font-semibold">${b.amount.toFixed(2)}</p>
+                  </div>
+                ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

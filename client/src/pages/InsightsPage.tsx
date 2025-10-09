@@ -1,3 +1,4 @@
+// src/pages/InsightsPage.tsx
 import { useAuth } from "@/lib/auth";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,6 +30,14 @@ import { localStorageManager } from "@/lib/localStorage";
 import { resetDemoData } from "@/lib/demoData";
 import type { Profile, Transaction } from "@shared/schema";
 
+// Helper: format local date YYYY-MM-DD (avoids toISOString timezone shift)
+const formatDateLocal = (d: Date) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${dd}`;
+};
+
 export default function InsightsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -41,8 +50,8 @@ export default function InsightsPage() {
   useEffect(() => {
     const transactionData = localStorageManager.getTransactions();
     const profileData = localStorageManager.getProfile();
-    setTransactions(transactionData);
-    setProfile(profileData);
+    setTransactions(transactionData || []);
+    setProfile(profileData || null);
     setIsLoading(false);
   }, []);
 
@@ -57,66 +66,80 @@ export default function InsightsPage() {
         "All demo data has been successfully reset with fresh sample data.",
     });
 
+    // reload to pick up new demo data
     setTimeout(() => {
       window.location.reload();
     }, 500);
   };
 
-  // Calculate spending by category for pie chart
+  // -------------------
+  // Category data (Pie) — only expenses
+  // -------------------
   const categoryData = transactions.reduce(
-    (acc, t) => {
+    (acc: Array<{ name: string; value: number }>, t) => {
+      const amt = Number(t.amount);
+      if (Number.isNaN(amt)) return acc;
+      // Only count expenses as "spending"
+      if (amt >= 0) return acc;
       const category = t.category || "Other";
-      const amount = Math.abs(parseFloat(t.amount));
-      const existing = acc.find((item: any) => item.name === category);
-      if (existing) existing.value += amount;
-      else acc.push({ name: category, value: amount });
+      const existing = acc.find((item) => item.name === category);
+      const abs = Math.abs(amt);
+      if (existing) existing.value += abs;
+      else acc.push({ name: category, value: abs });
       return acc;
     },
-    [] as Array<{ name: string; value: number }>,
+    [],
   );
 
+  // -------------------
   // Top 5 largest purchases (expenses)
+  // -------------------
   const top5Purchases = [...transactions]
-    .filter((t) => parseFloat(t.amount) < 0)
-    .sort(
-      (a, b) => Math.abs(parseFloat(b.amount)) - Math.abs(parseFloat(a.amount)),
-    )
+    .filter((t) => {
+      const amt = Number(t.amount);
+      return !Number.isNaN(amt) && amt < 0;
+    })
+    .sort((a, b) => Math.abs(Number(b.amount)) - Math.abs(Number(a.amount)))
     .slice(0, 5);
 
+  // -------------------
   // Monthly income and daily budget
-  const monthlyIncome = parseFloat(profile?.baselineIncome || "0");
+  // -------------------
+  const monthlyIncome = Number(profile?.baselineIncome ?? 0) || 0;
   const dailyBudget = monthlyIncome / 30;
 
   // -------------------
-  // Generate heatmap data from real transactions
+  // Heatmap: daily totals (only expenses), use local date keys
   // -------------------
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth();
   const currentYear = currentDate.getFullYear();
 
-  // Build daily totals
   const transactionsByDate: Record<string, number> = {};
   transactions.forEach((t) => {
     const txDate = new Date(t.date);
+    const amt = Number(t.amount);
+    if (Number.isNaN(amt)) return;
+    // only consider transactions that belong to this month/year
     if (
       txDate.getMonth() === currentMonth &&
       txDate.getFullYear() === currentYear
     ) {
-      const key = txDate.toISOString().split("T")[0];
-      const value = parseFloat(t.amount);
-      transactionsByDate[key] = (transactionsByDate[key] || 0) + value;
+      if (amt >= 0) return; // ignore incomes for heatmap (only spending)
+      const key = formatDateLocal(txDate);
+      transactionsByDate[key] = (transactionsByDate[key] || 0) + Math.abs(amt);
     }
   });
 
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const heatmapDays = Array.from({ length: daysInMonth }, (_, i) => {
     const dateObj = new Date(currentYear, currentMonth, i + 1);
-    const key = dateObj.toISOString().split("T")[0];
-    const total = Math.abs(transactionsByDate[key] || 0);
+    const key = formatDateLocal(dateObj);
+    const total = transactionsByDate[key] || 0;
     return {
       date: key,
       amount: total,
-      isOverBudget: total > dailyBudget,
+      isOverBudget: dailyBudget > 0 ? total > dailyBudget : total > 0,
     };
   });
 
@@ -131,17 +154,17 @@ export default function InsightsPage() {
   ];
 
   // -------------------
-  // Forecast Calculation
+  // Forecast Calculation (based on total expenses)
   // -------------------
   const totalExpenses = transactions
-    .filter((t) => parseFloat(t.amount) < 0)
-    .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+    .filter((t) => !Number.isNaN(Number(t.amount)) && Number(t.amount) < 0)
+    .reduce((sum, t) => sum + Math.abs(Number(t.amount)), 0);
 
   const totalIncome = transactions
-    .filter((t) => parseFloat(t.amount) > 0)
-    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+    .filter((t) => !Number.isNaN(Number(t.amount)) && Number(t.amount) > 0)
+    .reduce((sum, t) => sum + Number(t.amount), 0);
 
-  const forecastNextMonth = totalExpenses * 1.1; // add 10% buffer
+  const forecastNextMonth = totalExpenses * 1.1; // expenses + 10% buffer
 
   if (isLoading) {
     return (
@@ -199,7 +222,7 @@ export default function InsightsPage() {
       {/* 2-Column Layout: Pie Chart + Top Purchases */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Spending by Category */}
-        <Card className="hover-elevate">
+        <Card className="hover:shadow-md transition-shadow">
           <CardHeader>
             <CardTitle>Spending by Category</CardTitle>
           </CardHeader>
@@ -212,20 +235,24 @@ export default function InsightsPage() {
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, percent }) =>
+                    label={({ name, percent }: any) =>
                       `${name} ${(percent * 100).toFixed(0)}%`
                     }
                     outerRadius={80}
                     dataKey="value"
                   >
-                    {categoryData.map((entry: any, index: number) => (
+                    {categoryData.map((entry, index) => (
                       <Cell
                         key={`cell-${index}`}
                         fill={COLORS[index % COLORS.length]}
                       />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(v: number) => `$${v.toFixed(2)}`} />
+                  <Tooltip
+                    formatter={(v: any) =>
+                      typeof v === "number" ? `$${v.toFixed(2)}` : v
+                    }
+                  />
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
@@ -238,7 +265,7 @@ export default function InsightsPage() {
         </Card>
 
         {/* Top 5 Purchases */}
-        <Card className="hover-elevate">
+        <Card className="hover:shadow-md transition-shadow">
           <CardHeader>
             <CardTitle>Top 5 Biggest Purchases</CardTitle>
           </CardHeader>
@@ -252,16 +279,18 @@ export default function InsightsPage() {
                 top5Purchases.map((tx) => (
                   <div
                     key={tx.id}
-                    className="flex justify-between items-center p-3 rounded-lg bg-muted/50 hover-elevate"
+                    className="flex justify-between items-center p-3 rounded-lg bg-muted/50 hover:shadow-md transition-shadow"
                   >
                     <div className="flex-1">
-                      <p className="font-medium">{tx.merchant}</p>
+                      <p className="font-medium">
+                        {tx.merchant || "Unknown merchant"}
+                      </p>
                       <p className="text-xs text-muted-foreground">
-                        {tx.category}
+                        {tx.category || "Other"}
                       </p>
                     </div>
                     <p className="font-bold text-lg">
-                      ${Math.abs(parseFloat(tx.amount)).toFixed(2)}
+                      ${Math.abs(Number(tx.amount)).toFixed(2)}
                     </p>
                   </div>
                 ))
@@ -270,32 +299,61 @@ export default function InsightsPage() {
           </CardContent>
         </Card>
       </div>
+
       {/* Full Width: Heatmap and Forecast */}
       <div className="grid gap-4 lg:grid-cols-2 items-stretch">
         {/* Calendar Heatmap */}
-        <Card className="hover-elevate w-full h-full flex flex-col justify-center">
-          <SpendingHeatmap
-            month={new Date(currentYear, currentMonth).toLocaleDateString(
-              "en-US",
-              {
-                month: "long",
-                year: "numeric",
-              },
-            )}
-            days={heatmapDays}
-            dailyBudget={dailyBudget}
-          />
+        {/* Calendar Heatmap */}
+        {/* Calendar Heatmap */}
+        <Card className="hover-elevate w-full h-full flex flex-col justify-between">
+          <CardHeader className="pb-2 text-center">
+            <CardTitle className="text-lg font-semibold">
+              Monthly Spending Heatmap
+            </CardTitle>
+          </CardHeader>
+
+          <CardContent className="flex flex-col items-center justify-center gap-4">
+            <SpendingHeatmap
+              month={new Date(currentYear, currentMonth).toLocaleDateString(
+                "en-US",
+                {
+                  month: "long",
+                  year: "numeric",
+                },
+              )}
+              days={heatmapDays}
+              dailyBudget={dailyBudget}
+            />
+
+            {/* 🌈 Dynamic Heatmap Legend */}
+            <div className="flex flex-col items-center gap-2 mt-4">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span>Low</span>
+                <div
+                  className="w-40 h-3 rounded-full"
+                  style={{
+                    background:
+                      "linear-gradient(to right, #22c55e, #eab308, #ef4444)", // green → yellow → red
+                  }}
+                />
+                <span>High</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Daily spending intensity (relative to your budget)
+              </p>
+            </div>
+          </CardContent>
         </Card>
 
         {/* Budget Forecast */}
-        <Card className="hover-elevate flex flex-col justify-center w-full h-full">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+        <Card className="hover-elevate flex flex-col justify-center w-full h-full text-center">
+          <CardHeader className="flex flex-col items-center justify-center pb-0">
+            <CardTitle className="flex items-center justify-center gap-2 text-center">
               <TrendingUp className="h-5 w-5 text-chart-2" />
-              Budget Forecast (Next Month)
+              <span>Budget Forecast (Next Month)</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="py-8 text-center">
+          <CardContent className="py-8">
             <p className="text-sm text-muted-foreground mb-4">
               Based on current spending patterns:
             </p>

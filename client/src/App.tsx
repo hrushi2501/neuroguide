@@ -1,7 +1,7 @@
-import { Switch, Route, Redirect } from "wouter";
 import { useEffect } from "react";
-import { queryClient } from "./lib/queryClient";
+import { Switch, Route, Redirect } from "wouter";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme-provider";
@@ -17,11 +17,34 @@ import Login from "@/pages/Login";
 import NotFound from "@/pages/not-found";
 import { initializeDemoData } from "@/lib/demoData";
 
+import { CalmModeProvider, useCalmMode } from "@/contexts/CalmModeContext";
+import { startAIStateMonitoring } from "@/lib/aiStateDetector";
+
+// AI state monitoring component
+function AIStateMonitor() {
+  const { incrementNegative } = useCalmMode();
+
+  useEffect(() => {
+    const stopMonitoring = startAIStateMonitoring(() => {
+      incrementNegative();
+    }, 3000);
+
+    return stopMonitoring;
+  }, [incrementNegative]);
+
+  return null;
+}
+
+// Router component
 function Router() {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center">Loading...</div>;
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        Loading...
+      </div>
+    );
   }
 
   if (!user) {
@@ -54,22 +77,26 @@ function Router() {
   );
 }
 
+// Main App component
 function App() {
   useEffect(() => {
     initializeDemoData();
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <ThemeProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-          </TooltipProvider>
-        </ThemeProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    <CalmModeProvider>
+      <AIStateMonitor />
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <ThemeProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+            </TooltipProvider>
+          </ThemeProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </CalmModeProvider>
   );
 }
 

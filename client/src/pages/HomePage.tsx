@@ -26,12 +26,10 @@ export default function HomePage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // State for AI assistant
   const [aiChat, setAiChat] = useState<{ message?: string; uiMode?: string }>(
     {},
   );
 
-  // Load user profile and transactions
   useEffect(() => {
     const profileData = localStorageManager.getProfile();
     const transactionData = localStorageManager.getTransactions();
@@ -40,35 +38,29 @@ export default function HomePage() {
     setIsLoading(false);
   }, []);
 
-  // Poll AI assistant from n8n webhook
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
         const res = await fetch(
           "https://warr.app.n8n.cloud/webhook/latest-message",
-        ); // replace with your webhook URL
+        );
         const data = await res.json();
         if (data.message) {
           setAiChat({ message: data.message, uiMode: data.uiMode });
-
-          // Change UI based on uiMode
-          if (data.uiMode === "happyMode") {
+          if (data.uiMode === "happyMode")
             document.body.style.backgroundColor = "#DFF6E4";
-          } else if (data.uiMode === "calmMode") {
+          else if (data.uiMode === "calmMode")
             document.body.style.backgroundColor = "#F0F0F0";
-          } else if (data.uiMode === "simplifyMode") {
+          else if (data.uiMode === "simplifyMode")
             document.body.style.backgroundColor = "#FFF0F0";
-          }
         }
       } catch (err) {
         console.error("Failed to fetch AI message:", err);
       }
-    }, 2000); // poll every 2s
-
+    }, 2000);
     return () => clearInterval(interval);
   }, []);
 
-  // Calculate totals
   const totalExpenses = transactions
     .filter((t) => parseFloat(t.amount) < 0)
     .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
@@ -149,17 +141,21 @@ export default function HomePage() {
 
       {/* 💰 Quick Stats */}
       <div className="grid gap-6 md:grid-cols-3">
-        {/* Balance */}
-        <Card className="border-2 hover-elevate transition-all">
-          <CardHeader className="flex items-center justify-between pb-3">
+        {/* Each card content centered */}
+        <Card className="border-2 hover-elevate transition-all text-center">
+          {" "}
+          {/* ✅ FIXED */}
+          <CardHeader className="flex flex-col items-center pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Current Balance
             </CardTitle>
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mt-2">
               <PiggyBank className="h-6 w-6 text-primary" />
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col items-center justify-center">
+            {" "}
+            {/* ✅ FIXED */}
             <div className="text-3xl font-bold mb-2">${balance.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               {balance >= 0 ? (
@@ -177,17 +173,20 @@ export default function HomePage() {
           </CardContent>
         </Card>
 
-        {/* Income */}
-        <Card className="border-2 hover-elevate transition-all">
-          <CardHeader className="flex items-center justify-between pb-3">
+        <Card className="border-2 hover-elevate transition-all text-center">
+          {" "}
+          {/* ✅ FIXED */}
+          <CardHeader className="flex flex-col items-center pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               This Month Income
             </CardTitle>
-            <div className="h-12 w-12 rounded-full bg-chart-2/10 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-full bg-chart-2/10 flex items-center justify-center mt-2">
               <TrendingUp className="h-6 w-6 text-chart-2" />
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col items-center justify-center">
+            {" "}
+            {/* ✅ FIXED */}
             <div className="text-3xl font-bold mb-2 text-chart-2">
               ${monthlyIncome.toFixed(2)}
             </div>
@@ -195,17 +194,20 @@ export default function HomePage() {
           </CardContent>
         </Card>
 
-        {/* Spending */}
-        <Card className="border-2 hover-elevate transition-all">
-          <CardHeader className="flex items-center justify-between pb-3">
+        <Card className="border-2 hover-elevate transition-all text-center">
+          {" "}
+          {/* ✅ FIXED */}
+          <CardHeader className="flex flex-col items-center pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               This Month Spending
             </CardTitle>
-            <div className="h-12 w-12 rounded-full bg-chart-3/10 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-full bg-chart-3/10 flex items-center justify-center mt-2">
               <DollarSign className="h-6 w-6 text-chart-3" />
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col items-center justify-center">
+            {" "}
+            {/* ✅ FIXED */}
             <div className="text-3xl font-bold mb-2">
               ${thisMonthSpending.toFixed(2)}
             </div>
@@ -230,71 +232,82 @@ export default function HomePage() {
       </div>
 
       {/* 🚀 Quick Access Section */}
-      <div className="space-y-6">
-        <div className="flex items-center gap-2">
+      <div className="space-y-6 text-center">
+        {" "}
+        {/* ✅ FIXED center */}
+        <div className="flex items-center justify-center gap-2">
+          {" "}
+          {/* ✅ centered */}
           <Sparkles className="h-5 w-5 text-primary" />
           <h2 className="text-2xl font-semibold">Quick Access</h2>
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="flex flex-wrap justify-center gap-4">
+          {" "}
+          {/* ✅ replaced grid with centered flex */}
           <Button
             size="lg"
-            className="bg-gradient-to-br from-primary to-primary/80 text-white rounded-2xl py-6 hover:scale-[1.02] transition-transform"
+            className="bg-gradient-to-br from-primary to-primary/80 text-white rounded-2xl py-6 px-8 hover:scale-[1.02] transition-transform"
             onClick={() => setLocation("/finances")}
           >
-            <DollarSign className="h-8 w-8 mb-2" />
+            <DollarSign className="h-8 w-8 mr-2" />
             <span className="font-semibold">Add Transaction</span>
           </Button>
-
           <Button
             size="lg"
-            className="bg-gradient-to-br from-chart-2 to-chart-2/80 text-white rounded-2xl py-6 hover:scale-[1.02] transition-transform"
+            className="bg-gradient-to-br from-chart-2 to-chart-2/80 text-white rounded-2xl py-6 px-8 hover:scale-[1.02] transition-transform"
             onClick={() => setLocation("/tasks")}
           >
-            <CheckSquare className="h-8 w-8 mb-2" />
+            <CheckSquare className="h-8 w-8 mr-2" />
             <span className="font-semibold">Manage Tasks</span>
           </Button>
-
           <Button
             size="lg"
-            className="bg-gradient-to-br from-chart-4 to-chart-4/80 text-white rounded-2xl py-6 hover:scale-[1.02] transition-transform"
+            className="bg-gradient-to-br from-chart-4 to-chart-4/80 text-white rounded-2xl py-6 px-8 hover:scale-[1.02] transition-transform"
             onClick={() => setLocation("/insights")}
           >
-            <BarChart3 className="h-8 w-8 mb-2" />
+            <BarChart3 className="h-8 w-8 mr-2" />
             <span className="font-semibold">View Insights</span>
           </Button>
         </div>
       </div>
 
-      {/* 🧠 Feature Highlights */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
-          <Brain className="h-8 w-8 text-primary mb-2" />
-          <CardTitle className="text-base font-semibold">
-            Neurodivergent-First Design
-          </CardTitle>
-        </Card>
+      {/* 🌟 Features Section */}
+      <div className="space-y-6">
+        {" "}
+        {/* ✅ added section title */}
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-primary" />
+          <h2 className="text-2xl font-semibold">Features</h2>
+        </div>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
+            <Brain className="h-8 w-8 text-primary mb-2" />
+            <CardTitle className="text-base font-semibold">
+              Neurodivergent-First Design
+            </CardTitle>
+          </Card>
 
-        <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
-          <Bot className="h-8 w-8 text-primary mb-2" />
-          <CardTitle className="text-base font-semibold">
-            AI-Powered Assistant
-          </CardTitle>
-        </Card>
+          <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
+            <Bot className="h-8 w-8 text-primary mb-2" />
+            <CardTitle className="text-base font-semibold">
+              AI-Powered Assistant
+            </CardTitle>
+          </Card>
 
-        <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
-          <DollarSign className="h-8 w-8 text-primary mb-2" />
-          <CardTitle className="text-base font-semibold">
-            Smart Financial Tracking
-          </CardTitle>
-        </Card>
+          <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
+            <DollarSign className="h-8 w-8 text-primary mb-2" />
+            <CardTitle className="text-base font-semibold">
+              Smart Financial Tracking
+            </CardTitle>
+          </Card>
 
-        <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
-          <Heart className="h-8 w-8 text-primary mb-2" />
-          <CardTitle className="text-base font-semibold">
-            Panic Mode Support
-          </CardTitle>
-        </Card>
+          <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
+            <Heart className="h-8 w-8 text-primary mb-2" />
+            <CardTitle className="text-base font-semibold">
+              Panic Mode Support
+            </CardTitle>
+          </Card>
+        </div>
       </div>
     </div>
   );

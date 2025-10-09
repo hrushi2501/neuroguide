@@ -1,11 +1,14 @@
 /* ========= GLOBAL STYLES ========= */
 
+/* ========= FONT IMPORTS ========= */
+@import url("https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap");
+
 /* Tailwind base layers */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Base HTML setup */
+/* ========= BASE HTML SETUP ========= */
 html,
 body {
   @apply bg-background text-foreground transition-colors duration-300;
@@ -17,6 +20,16 @@ body {
 /* High Contrast Mode */
 html.high-contrast {
   filter: contrast(1.3) brightness(1.05);
+}
+
+/* Dyslexia-Friendly Font Mode */
+html.font-dyslexic,
+html.font-dyslexic * {
+  font-family: 'Lexend', system-ui, sans-serif !important;
+  letter-spacing: 0.5px;
+  word-spacing: 1px;
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
 }
 
 /* ========= ACCENT COLOR SUPPORT ========= */

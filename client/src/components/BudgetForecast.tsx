@@ -15,8 +15,16 @@ interface BudgetForecastProps {
 }
 
 export function BudgetForecast({ data }: BudgetForecastProps) {
+  // 🧠 Generate future months dynamically if all month labels are the same
+  const now = new Date();
+  const enrichedData = data.map((item, index) => {
+    const futureDate = new Date(now.getFullYear(), now.getMonth() + index, 1);
+    const label = futureDate.toLocaleString("default", { month: "short" }); // e.g., Oct, Nov, Dec
+    return { ...item, month: label };
+  });
+
   // Find min/max values for a smoother axis scale
-  const allValues = data.flatMap((d) => [d.spending, d.forecast || 0]);
+  const allValues = enrichedData.flatMap((d) => [d.spending, d.forecast || 0]);
   const minValue = Math.min(...allValues);
   const maxValue = Math.max(...allValues);
   const padding = (maxValue - minValue) * 0.2 || 100; // prevent flat line look
@@ -33,7 +41,7 @@ export function BudgetForecast({ data }: BudgetForecastProps) {
       <CardContent>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data}>
+            <LineChart data={enrichedData}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 stroke="hsl(var(--border))"
@@ -91,8 +99,8 @@ export function BudgetForecast({ data }: BudgetForecastProps) {
           <span className="text-foreground font-semibold">
             $
             {(
-              data[data.length - 1]?.forecast ||
-              data[data.length - 1]?.spending ||
+              enrichedData[enrichedData.length - 1]?.forecast ||
+              enrichedData[enrichedData.length - 1]?.spending ||
               0
             ).toFixed(0)}
           </span>
