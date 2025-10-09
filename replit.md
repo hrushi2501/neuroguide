@@ -10,6 +10,26 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Updates (October 2025)
 
+### Latest UI/UX Enhancements (October 9, 2025)
+- **NEW CALM COLOR PALETTE**: Implemented soothing color scheme with teal, lavender, and sage tones
+  - Light mode: Soft aqua-teal (185 40% 42%), gentle lavender (250 25% 88%), sage green accents (155 22% 88%)
+  - Dark mode: Luminous teal (185 45% 52%), muted lavender (250 20% 28%), deep backgrounds (200 18% 10%)
+  - All colors carefully calibrated for WCAG contrast in both themes
+- **SMOOTH CALM MODE TRANSITIONS**: Added animated transitions using Framer Motion and CSS
+  - 500ms smooth fade/scale animations when toggling calm mode
+  - CSS transitions on all interactive elements (buttons, cards, backgrounds)
+  - Respects prefers-reduced-motion for accessibility
+- **QUIZ-DRIVEN CALM MODE**: Onboarding quiz now determines initial calm mode setting
+  - Anxiety profile → starts in calm mode for reduced stress
+  - ADHD profile → normal mode with reduced motion
+  - Dyslexia profile → normal mode with dyslexic font
+- **RESPONSIVE DESIGN IMPROVEMENTS**: Enhanced mobile/tablet/desktop experience
+  - Navigation: Icon-only on mobile (<768px), full labels on desktop
+  - Responsive padding: px-4 on mobile, px-6 on larger screens
+  - Fluid typography using clamp() for smooth scaling across devices
+  - Mobile-optimized grids and flexbox layouts across all pages
+- **UI/UX UNIFORMITY**: Consistent spacing, transitions, and component usage throughout app
+
 ### Bug Fixes
 - **FIXED**: Onboarding error - Transaction date validation now accepts both Date objects and ISO strings using z.coerce.date()
 - **FIXED**: apiRequest parameter order corrected (url, method, data)

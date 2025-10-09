@@ -5,11 +5,13 @@ import {
   useEffect,
   ReactNode,
 } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { localStorageManager } from "@/lib/localStorage";
 
 interface CalmModeContextType {
   isCalmMode: boolean;
   toggleCalmMode: () => void;
+  isTransitioning: boolean;
   negativeCount: number;
   incrementNegative: () => void;
   resetNegative: () => void;
@@ -28,16 +30,34 @@ export function CalmModeProvider({ children }: { children: ReactNode }) {
   const [isCalmMode, setIsCalmMode] = useState(() =>
     localStorageManager.getCalmMode(),
   );
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const [negativeCount, setNegativeCount] = useState(() =>
     localStorageManager.getNegativeStateCount(),
   );
   const [showPopup, setShowPopup] = useState(false);
   const [showPanicOverlay, setShowPanicOverlay] = useState(false);
+  
+  // Check user's motion preference
+  const prefersReducedMotion = useReducedMotion();
 
   const toggleCalmMode = () => {
-    const newMode = !isCalmMode;
-    setIsCalmMode(newMode);
-    localStorageManager.setCalmMode(newMode);
+    if (prefersReducedMotion) {
+      // Instant toggle for users who prefer reduced motion
+      const newMode = !isCalmMode;
+      setIsCalmMode(newMode);
+      localStorageManager.setCalmMode(newMode);
+    } else {
+      // Smooth animated toggle for users who allow motion
+      setIsTransitioning(true);
+      
+      setTimeout(() => {
+        const newMode = !isCalmMode;
+        setIsCalmMode(newMode);
+        localStorageManager.setCalmMode(newMode);
+        
+        setTimeout(() => setIsTransitioning(false), 500);
+      }, 150);
+    }
   };
 
   const incrementNegative = () => {
@@ -79,6 +99,7 @@ export function CalmModeProvider({ children }: { children: ReactNode }) {
       value={{
         isCalmMode,
         toggleCalmMode,
+        isTransitioning,
         negativeCount,
         incrementNegative,
         resetNegative,
@@ -89,7 +110,21 @@ export function CalmModeProvider({ children }: { children: ReactNode }) {
         dismissPanicOverlay,
       }}
     >
-      {children}
+      {prefersReducedMotion ? (
+        // No animation wrapper for users who prefer reduced motion
+        <div className="h-full w-full">{children}</div>
+      ) : (
+        // Smooth animated wrapper for users who allow motion
+        <motion.div
+          key={isCalmMode ? "calm" : "normal"}
+          initial={{ opacity: 0.8, scale: 0.99 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
+          className="h-full w-full"
+        >
+          {children}
+        </motion.div>
+      )}
     </CalmModeContext.Provider>
   );
 }

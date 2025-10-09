@@ -264,6 +264,12 @@ export default function Onboarding() {
         JSON.stringify(adaptiveSettings),
       );
 
+      // Set initial calm mode based on neurodivergent profile
+      // Anxiety profile → calm mode ON for reduced stress
+      // ADHD/Dyslexia → normal mode with motion/font adjustments
+      const shouldStartInCalmMode = adaptiveSettings.profile === "anxiety";
+      localStorage.setItem("calmMode", JSON.stringify(shouldStartInCalmMode));
+
       // Create profile via API including passwordHash & salt (backend must store them securely)
       await apiRequest("/api/profile", "POST", {
         userId,

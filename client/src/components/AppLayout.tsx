@@ -56,11 +56,12 @@ export function AppLayout({ children }: AppLayoutProps) {
     <div className="min-h-screen bg-background">
       <Header />
       
-      {/* Navigation Bar */}
-      <nav className="border-b">
-        <div className="container mx-auto px-6">
+      {/* Navigation Bar - Responsive */}
+      <nav className="border-b overflow-x-auto">
+        <div className="container mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex gap-2">
+            {/* Mobile: Icon-only nav, Desktop: Full nav */}
+            <div className="flex gap-1 sm:gap-2 flex-1 min-w-0">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location === item.path;
@@ -68,17 +69,19 @@ export function AppLayout({ children }: AppLayoutProps) {
                   <Link key={item.path} href={item.path}>
                     <Button
                       variant={isActive ? "default" : "ghost"}
-                      className="gap-2"
+                      className="gap-2 whitespace-nowrap"
+                      size="sm"
                       data-testid={`nav-${item.label.toLowerCase()}`}
                     >
                       <Icon className="h-4 w-4" />
-                      {item.label}
+                      <span className="hidden md:inline">{item.label}</span>
                     </Button>
                   </Link>
                 );
               })}
             </div>
-            <div className="flex items-center gap-4">
+            {/* Right side controls */}
+            <div className="flex items-center gap-2 sm:gap-4 shrink-0">
               <CalmModeToggle />
               <Button
                 size="sm"
@@ -96,8 +99,8 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
       </nav>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-6 py-8">
+      {/* Main Content - Responsive padding */}
+      <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {children}
       </main>
 
