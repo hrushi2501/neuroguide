@@ -17,58 +17,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Info } from "lucide-react";
 import { z } from "zod";
 
-/* ---------- crypto helpers (same PBKDF2 helpers as in Login) ---------- */
-async function generateSalt(length = 16): Promise<Uint8Array> {
-  return window.crypto.getRandomValues(new Uint8Array(length));
-}
-function toBase64(bytes: ArrayBuffer | Uint8Array) {
-  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  let binary = "";
-  for (let i = 0; i < u8.byteLength; i++) binary += String.fromCharCode(u8[i]);
-  return btoa(binary);
-}
-function fromBase64(b64: string) {
-  const binary = atob(b64);
-  const u8 = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) u8[i] = binary.charCodeAt(i);
-  return u8;
-}
-async function deriveKey(
-  password: string,
-  salt: Uint8Array,
-  iterations = 120000,
-) {
-  const enc = new TextEncoder();
-  const keyMaterial = await window.crypto.subtle.importKey(
-    "raw",
-    enc.encode(password),
-    { name: "PBKDF2" },
-    false,
-    ["deriveBits"],
-  );
-  const derivedBits = await window.crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt,
-      iterations,
-      hash: "SHA-256",
-    },
-    keyMaterial,
-    256,
-  );
-  return new Uint8Array(derivedBits);
-}
-async function hashPassword(password: string) {
-  const salt = await generateSalt(16);
-  const derived = await deriveKey(password, salt);
-  return {
-    salt: toBase64(salt),
-    hash: toBase64(derived),
-    iterations: 120000,
-    algo: "PBKDF2-SHA256",
-  };
-}
-
 /* ----------------- survey schema & adaptive calculator ----------------- */
 const surveyQuestions = [
   {
@@ -212,6 +160,7 @@ export default function Onboarding() {
     password: "",
     email: "",
     baselineIncome: "",
+    currentBalance: "",
     spendingPattern: "steady" as "steady" | "variable" | "gig",
     emergencyContacts: [{ name: "", relation: "", phone: "", email: "" }],
   });
@@ -242,50 +191,86 @@ export default function Onboarding() {
 
   const handleSubmit = async () => {
     try {
+      // Validate required fields
       if (!formData.username || !formData.password || !formData.email) {
         toast({
-          title: "Error",
-          description: "Please complete account details",
+          title: "Missing Information",
+          description: "Please enter username, email, and password",
           variant: "destructive",
         });
         return;
       }
 
-      // Hash password client-side (mandatory encryption)
-      const hashed = await hashPassword(formData.password);
+      if (!formData.baselineIncome || !formData.currentBalance) {
+        toast({
+          title: "Missing Financial Information",
+          description: "Please enter your salary and current balance",
+          variant: "destructive",
+        });
+        return;
+      }
 
-      const userId = `user_${Date.now()}`;
+      // Validate password strength (backend requires: min 8 chars, uppercase, lowercase, number)
+      if (formData.password.length < 8) {
+        toast({
+          title: "Weak Password",
+          description: "Password must be at least 8 characters",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (!/[A-Z]/.test(formData.password)) {
+        toast({
+          title: "Weak Password",
+          description: "Password must contain at least one uppercase letter",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (!/[a-z]/.test(formData.password)) {
+        toast({
+          title: "Weak Password",
+          description: "Password must contain at least one lowercase letter",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (!/[0-9]/.test(formData.password)) {
+        toast({
+          title: "Weak Password",
+          description: "Password must contain at least one number",
+          variant: "destructive",
+        });
+        return;
+      }
 
-      const monthlyIncome = parseFloat(formData.baselineIncome || "3500");
       const adaptiveSettings = calculateSettings(surveyAnswers);
-      // store adaptive settings locally too
+      
+      // Store adaptive settings locally
       localStorage.setItem(
         "adaptiveSettings",
         JSON.stringify(adaptiveSettings),
       );
 
       // Set initial calm mode based on neurodivergent profile
-      // Anxiety profile → calm mode ON for reduced stress
-      // ADHD/Dyslexia → normal mode with motion/font adjustments
       const shouldStartInCalmMode = adaptiveSettings.profile === "anxiety";
       localStorage.setItem("calmMode", JSON.stringify(shouldStartInCalmMode));
 
-      // Create profile via API including passwordHash & salt (backend must store them securely)
-      await apiRequest("/api/profile", "POST", {
-        userId,
+      // Create account via secure signup endpoint
+      const signupResponse = await apiRequest("/api/auth/signup", "POST", {
         username: formData.username,
         email: formData.email,
-        baselineIncome: monthlyIncome.toString(),
+        password: formData.password,
+        baselineIncome: formData.baselineIncome,
+        currentBalance: formData.currentBalance,
         spendingPattern: formData.spendingPattern,
         surveyResult: surveyAnswers,
         dyslexiaFontOptIn: adaptiveSettings.fontStyle === "dyslexic",
-        passwordHash: hashed.hash,
-        passwordSalt: hashed.salt,
-        passwordAlgo: hashed.algo,
-        passwordIterations: hashed.iterations,
       });
 
-      // post emergency contacts
+      const userId = signupResponse.user.userId;
+
+      // Create emergency contacts
       for (const contact of formData.emergencyContacts) {
         if (contact.name && contact.phone) {
           await apiRequest("/api/emergency-contacts", "POST", {
@@ -295,63 +280,19 @@ export default function Onboarding() {
         }
       }
 
-      // sample transactions
-      const incomeTx = [
-        {
-          merchant: "Direct Deposit - Employer",
-          amount: monthlyIncome.toFixed(2),
-          category: "Income",
-          date: new Date(Date.now() - 3 * 86400000),
-        },
-      ];
-      const expenseTx = [
-        {
-          merchant: "Whole Foods",
-          amount: (-87.5).toFixed(2),
-          category: "Food",
-          date: new Date(),
-        },
-        {
-          merchant: "Uber",
-          amount: (-24.3).toFixed(2),
-          category: "Transport",
-          date: new Date(Date.now() - 86400000),
-        },
-        {
-          merchant: "Netflix",
-          amount: (-15.99).toFixed(2),
-          category: "Entertainment",
-          date: new Date(Date.now() - 172800000),
-        },
-      ];
-
-      for (const tx of [...incomeTx, ...expenseTx]) {
-        await apiRequest("/api/transactions", "POST", {
-          userId,
-          ...tx,
-          currency: "USD",
-        });
-      }
-
-      // create a starter task
-      await apiRequest("/api/tasks", "POST", {
-        userId,
-        title: "Review monthly budget",
-        status: "todo",
-      });
-
-      // Login the user in client-side auth
+      // Login the user
       login(formData.username, userId, formData.email);
       toast({
         title: "Welcome to FinGuide!",
-        description: "Your account has been set up successfully.",
+        description: "Your account has been created successfully.",
       });
       setLocation("/home");
-    } catch (err) {
+    } catch (err: any) {
       console.error("Onboarding error:", err);
+      const errorMessage = err?.error || err?.message || "Failed to complete signup";
       toast({
-        title: "Error",
-        description: "Failed to complete onboarding",
+        title: "Signup Failed",
+        description: errorMessage,
         variant: "destructive",
       });
     }
@@ -420,7 +361,7 @@ export default function Onboarding() {
           {step === 1 && (
             <div className="space-y-4 animate-in fade-in">
               <div>
-                <Label htmlFor="username">Choose a username</Label>
+                <Label htmlFor="username">Choose a username <span className="text-destructive">*</span></Label>
                 <Input
                   id="username"
                   value={formData.username}
@@ -428,11 +369,13 @@ export default function Onboarding() {
                     setFormData({ ...formData, username: e.target.value })
                   }
                   placeholder="Your name or nickname"
+                  required
+                  data-testid="input-username"
                 />
               </div>
 
               <div>
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
                 <Input
                   id="email"
                   type="email"
@@ -441,11 +384,13 @@ export default function Onboarding() {
                     setFormData({ ...formData, email: e.target.value })
                   }
                   placeholder="you@example.com"
+                  required
+                  data-testid="input-email"
                 />
               </div>
 
               <div>
-                <Label htmlFor="password">Create a password</Label>
+                <Label htmlFor="password">Create a password <span className="text-destructive">*</span></Label>
                 <Input
                   id="password"
                   type="password"
@@ -454,16 +399,17 @@ export default function Onboarding() {
                     setFormData({ ...formData, password: e.target.value })
                   }
                   placeholder="Choose a strong password"
+                  required
+                  data-testid="input-password"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Password is encrypted locally — we only send a secure hash +
-                  salt.
+                  Must be 8+ characters with uppercase, lowercase, and number. Securely encrypted with bcrypt.
                 </p>
               </div>
 
               <div>
                 <Label htmlFor="income">
-                  Monthly baseline income (optional)
+                  Monthly Salary <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="income"
@@ -473,7 +419,32 @@ export default function Onboarding() {
                     setFormData({ ...formData, baselineIncome: e.target.value })
                   }
                   placeholder="e.g., 3500"
+                  required
+                  data-testid="input-salary"
                 />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Your regular monthly income amount
+                </p>
+              </div>
+
+              <div>
+                <Label htmlFor="balance">
+                  Current Balance <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="balance"
+                  type="number"
+                  value={formData.currentBalance}
+                  onChange={(e) =>
+                    setFormData({ ...formData, currentBalance: e.target.value })
+                  }
+                  placeholder="e.g., 1200"
+                  required
+                  data-testid="input-balance"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  How much money you currently have available
+                </p>
               </div>
 
               <div>
