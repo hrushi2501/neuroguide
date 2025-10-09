@@ -239,3 +239,25 @@ export const insertCategorySchema = createInsertSchema(categories).omit({
 });
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
 export type Category = typeof categories.$inferSelect;
+export interface CommunityReply {
+  id: string;
+  postId: string;
+  parentId?: string | null;
+  content: string;
+  score: number;
+  voted?: "up" | "down" | null;
+  replies?: CommunityReply[];
+  createdAt: Date;
+}
+
+export interface CommunityPost {
+  id: string;
+  userId?: string | null;
+  content: string;
+  imageUrl?: string | null;
+  score: number;
+  voted?: "up" | "down" | null;
+  commentsCount?: string;
+  replies?: CommunityReply[];
+  createdAt: Date;
+}

@@ -446,6 +446,90 @@ export class FileStorage implements IStorage {
     await this.saveCommunityPosts();
     return newPost;
   }
+  async addReply(postId: string, parentId: string | null, content: string): Promise<CommunityReply> {
+    const reply: CommunityReply = {
+      id: `reply_${Date.now()}_${Math.random()}`,
+      postId,
+      parentId,
+      content,
+      score: 0,
+      voted: null,
+      replies: [],
+      createdAt: new Date(),
+    };
+
+    const post = this.communityPosts.find(p => p.id === postId);
+    if (!post) throw new Error("Post not found");
+
+    // Helper to find the parent reply recursively
+    const findAndAttach = (replies: CommunityReply[]): boolean => {
+      for (const r of replies) {
+        if (r.id === parentId) {
+          r.replies = r.replies || [];
+          r.replies.push(reply);
+          return true;
+        }
+        if (r.replies && findAndAttach(r.replies)) return true;
+      }
+      return false;
+    };
+
+    if (parentId) {
+      if (!post.replies) post.replies = [];
+      findAndAttach(post.replies);
+    } else {
+      post.replies = post.replies || [];
+      post.replies.push(reply);
+    }
+
+    post.commentsCount = String((parseInt(post.commentsCount || "0") || 0) + 1);
+    await this.saveCommunityPosts();
+
+    return reply;
+  }
+
+  async updateVote(itemId: string, direction: "up" | "down"): Promise<void> {
+    const updateScore = (replies: CommunityReply[]): boolean => {
+      for (const r of replies) {
+        if (r.id === itemId) {
+          if (r.voted === direction) {
+            // toggle off
+            r.voted = null;
+            r.score += direction === "up" ? -1 : 1;
+          } else {
+            // switch or add new vote
+            if (r.voted === "up") r.score -= 1;
+            if (r.voted === "down") r.score += 1;
+            r.voted = direction;
+            r.score += direction === "up" ? 1 : -1;
+          }
+          return true;
+        }
+        if (r.replies && updateScore(r.replies)) return true;
+      }
+      return false;
+    };
+
+    for (const post of this.communityPosts) {
+      if (post.id === itemId) {
+        if (post.voted === direction) {
+          post.voted = null;
+          post.score += direction === "up" ? -1 : 1;
+        } else {
+          if (post.voted === "up") post.score -= 1;
+          if (post.voted === "down") post.score += 1;
+          post.voted = direction;
+          post.score += direction === "up" ? 1 : -1;
+        }
+        await this.saveCommunityPosts();
+        return;
+      }
+      if (post.replies && updateScore(post.replies)) {
+        await this.saveCommunityPosts();
+        return;
+      }
+    }
+  }
 
   // Categories
   async getCategories(): Promise<Category[]> {

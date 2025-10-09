@@ -8,8 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "@/lib/theme-provider";
-import { useState } from "react";
-import { Palette } from "lucide-react";
 
 interface SettingsModalProps {
   open: boolean;
@@ -18,32 +16,6 @@ interface SettingsModalProps {
 
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const { theme, setTheme, fontSize, setFontSize } = useTheme();
-
-  // accent color management (local + persist to localStorage)
-  const [accent, setAccent] = useState(
-    typeof window !== "undefined"
-      ? localStorage.getItem("accentColor") || "violet"
-      : "violet",
-  );
-
-  const accentColors = [
-    { name: "Violet", value: "violet" },
-    { name: "Blue", value: "blue" },
-    { name: "Green", value: "green" },
-    { name: "Rose", value: "rose" },
-    { name: "Amber", value: "amber" },
-  ];
-
-  const handleAccentChange = (value: string) => {
-    setAccent(value);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("accentColor", value);
-      document.documentElement.style.setProperty(
-        "--accent-color",
-        `var(--${value}-500)`,
-      );
-    }
-  };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -85,25 +57,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 >
                   {size === "xl" ? "XL" : size}
                 </Button>
-              ))}
-            </div>
-          </section>
-
-          {/* 🦋 Accent Color */}
-          <section className="space-y-3">
-            <Label>Accent Color</Label>
-            <div className="flex gap-2 flex-wrap">
-              {accentColors.map((color) => (
-                <button
-                  key={color.value}
-                  onClick={() => handleAccentChange(color.value)}
-                  className={`w-8 h-8 rounded-full border-2 ${
-                    accent === color.value
-                      ? "border-primary"
-                      : "border-transparent"
-                  } bg-${color.value}-500`}
-                  aria-label={`Select ${color.name} accent`}
-                />
               ))}
             </div>
           </section>
