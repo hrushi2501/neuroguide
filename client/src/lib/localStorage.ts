@@ -150,6 +150,8 @@ class LocalStorageManager {
       recurrenceRule: task.recurrenceRule || null,
       status: task.status || "todo",
       reminderChannels: task.reminderChannels || null,
+      isRecurring: task.isRecurring ?? null,
+      daysOfWeek: task.daysOfWeek || null,
       createdAt: new Date(),
     };
     tasks.push(newTask);
