@@ -35,7 +35,7 @@ export default function HomePage() {
   }, []);
 
   // Calculate financial summary
-  // ✅ Match FinancesPage logic
+  // ✅ Match FinancesP  age logic
   const totalExpenses = transactions
     .filter((t) => parseFloat(t.amount) < 0)
     .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);

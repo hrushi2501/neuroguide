@@ -7,13 +7,6 @@ import { FinanceSummaryCard } from "@/components/FinanceSummaryCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { localStorageManager } from "@/lib/localStorage";
@@ -27,6 +20,7 @@ export default function FinancesPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
   const [newTransaction, setNewTransaction] = useState<{
     merchant: string;
     amount: string;
@@ -50,7 +44,7 @@ export default function FinancesPage() {
     setIsLoading(false);
   }, []);
 
-  // Add new transaction
+  // --- Add new transaction ---
   const handleAddTransaction = () => {
     if (!newTransaction.merchant || !newTransaction.amount) {
       toast({
@@ -78,7 +72,7 @@ export default function FinancesPage() {
       currency: "USD",
     });
 
-    // Sync with webhook (optional)
+    // Optional webhook sync
     fetch("https://warr.app.n8n.cloud/webhook/transactions-to-sheet", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -104,7 +98,7 @@ export default function FinancesPage() {
     toast({ title: "Transaction added successfully" });
   };
 
-  // --- Financial calculations ---
+  // --- Financial Calculations ---
   const totalIncome = transactions
     .filter((t) => parseFloat(t.amount) > 0)
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
@@ -132,7 +126,7 @@ export default function FinancesPage() {
     balance = monthlyIncome * 0.3 + Math.random() * monthlyIncome * 0.2;
   }
 
-  // --- Forecast Data (fixed X-axis labels) ---
+  // --- Forecast Data ---
   const now = new Date();
   const forecastData = Array.from({ length: 5 }).map((_, i) => {
     const date = new Date(now);
@@ -147,7 +141,7 @@ export default function FinancesPage() {
     };
   });
 
-  // --- Summary Bar Chart Data ---
+  // --- Summary Chart Data ---
   const summaryChartData = transactions.slice(-6).map((t) => ({
     month: new Date(t.date).toLocaleDateString("en-US", {
       month: "short",
@@ -163,6 +157,7 @@ export default function FinancesPage() {
     );
   }
 
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -176,13 +171,15 @@ export default function FinancesPage() {
         <Button
           onClick={() => setShowAddForm(!showAddForm)}
           data-testid="button-toggle-add-transaction"
+          size="lg"
+          className="px-6 py-5 text-base"
         >
           <Plus className="h-4 w-4 mr-2" />
           Add Transaction
         </Button>
       </div>
 
-      {/* Add Form */}
+      {/* Add Transaction Form */}
       {showAddForm && (
         <Card>
           <CardHeader>
@@ -191,27 +188,25 @@ export default function FinancesPage() {
           <CardContent>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <Label htmlFor="type">Type</Label>
-                <Select
+                <Label>Type</Label>
+                <select
                   value={newTransaction.type}
-                  onValueChange={(value: "income" | "expense") =>
-                    setNewTransaction({ ...newTransaction, type: value })
+                  onChange={(e) =>
+                    setNewTransaction({
+                      ...newTransaction,
+                      type: e.target.value as "income" | "expense",
+                    })
                   }
+                  className="w-full rounded-md border p-2 bg-background"
                 >
-                  <SelectTrigger id="type">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="expense">Expense</SelectItem>
-                    <SelectItem value="income">Income</SelectItem>
-                  </SelectContent>
-                </Select>
+                  <option value="expense">Expense</option>
+                  <option value="income">Income</option>
+                </select>
               </div>
 
               <div>
-                <Label htmlFor="merchant">Merchant</Label>
+                <Label>Merchant</Label>
                 <Input
-                  id="merchant"
                   value={newTransaction.merchant}
                   onChange={(e) =>
                     setNewTransaction({
@@ -224,11 +219,9 @@ export default function FinancesPage() {
               </div>
 
               <div>
-                <Label htmlFor="amount">Amount</Label>
+                <Label>Amount</Label>
                 <Input
-                  id="amount"
                   type="number"
-                  step="0.01"
                   value={newTransaction.amount}
                   onChange={(e) =>
                     setNewTransaction({
@@ -241,31 +234,22 @@ export default function FinancesPage() {
               </div>
 
               <div>
-                <Label htmlFor="category">Category</Label>
-                <Select
+                <Label>Category</Label>
+                <Input
                   value={newTransaction.category}
-                  onValueChange={(value) =>
-                    setNewTransaction({ ...newTransaction, category: value })
+                  onChange={(e) =>
+                    setNewTransaction({
+                      ...newTransaction,
+                      category: e.target.value,
+                    })
                   }
-                >
-                  <SelectTrigger id="category">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Food">Food</SelectItem>
-                    <SelectItem value="Transport">Transport</SelectItem>
-                    <SelectItem value="Entertainment">Entertainment</SelectItem>
-                    <SelectItem value="Bills">Bills</SelectItem>
-                    <SelectItem value="Shopping">Shopping</SelectItem>
-                    <SelectItem value="Income">Income</SelectItem>
-                  </SelectContent>
-                </Select>
+                  placeholder="Category"
+                />
               </div>
 
               <div>
-                <Label htmlFor="date">Date</Label>
+                <Label>Date</Label>
                 <Input
-                  id="date"
                   type="date"
                   value={newTransaction.date}
                   onChange={(e) =>
@@ -288,7 +272,7 @@ export default function FinancesPage() {
         </Card>
       )}
 
-      {/* Summary + Forecast + Transactions */}
+      {/* Summary, Forecast, Transactions */}
       <div className="grid gap-6 lg:grid-cols-3">
         <FinanceSummaryCard
           balance={balance}
