@@ -22,18 +22,26 @@ import type { Profile, Transaction } from "@shared/schema";
 export default function FinancesPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+
   const [showAddForm, setShowAddForm] = useState(false);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [newTransaction, setNewTransaction] = useState({
+  const [newTransaction, setNewTransaction] = useState<{
+    merchant: string;
+    amount: string;
+    category: string;
+    date: string;
+    type: "income" | "expense";
+  }>({
     merchant: "",
     amount: "",
     category: "Food",
     date: new Date().toISOString().split("T")[0],
-    type: "expense" as "income" | "expense",
+    type: "expense",
   });
 
+  // Load transactions and profile on mount
   useEffect(() => {
     const transactionData = localStorageManager.getTransactions();
     const profileData = localStorageManager.getProfile();
@@ -42,6 +50,7 @@ export default function FinancesPage() {
     setIsLoading(false);
   }, []);
 
+  // Add new transaction
   const handleAddTransaction = () => {
     if (!newTransaction.merchant || !newTransaction.amount) {
       toast({
@@ -60,6 +69,7 @@ export default function FinancesPage() {
           : amount
         : Math.abs(amount);
 
+    // 1️⃣ Save locally
     localStorageManager.addTransaction({
       userId: user?.id || "demo",
       merchant: newTransaction.merchant,
@@ -69,6 +79,26 @@ export default function FinancesPage() {
       currency: "USD",
     });
 
+    // 2️⃣ Send to n8n → Google Sheets
+    fetch("https://warr.app.n8n.cloud/webhook/transactions-to-sheet", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        merchant: newTransaction.merchant,
+        amount: signedAmount.toString(),
+        category: newTransaction.category,
+        date: newTransaction.date,
+        type: newTransaction.type,
+        userId: user?.id || "demo",
+      }),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to sync with Google Sheets");
+        console.log("✅ Transaction synced with Google Sheets");
+      })
+      .catch((err) => console.error("❌ Sync error:", err));
+
+    // 3️⃣ Update UI state
     setTransactions(localStorageManager.getTransactions());
     setNewTransaction({
       merchant: "",
@@ -81,6 +111,7 @@ export default function FinancesPage() {
     toast({ title: "Transaction added successfully" });
   };
 
+  // Calculations
   const totalIncome = transactions
     .filter((t) => parseFloat(t.amount) > 0)
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
@@ -89,16 +120,12 @@ export default function FinancesPage() {
     .filter((t) => parseFloat(t.amount) < 0)
     .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
 
-  // Use either the baseline income (if set) or calculated total income
   const monthlyIncome = parseFloat(
     profile?.baselineIncome || totalIncome.toString() || "0",
   );
-
-  // Keep the same variable name — no redeclaration
   const balance = monthlyIncome - totalExpenses;
 
-  // Prepare forecast data
-  const forecastData = transactions.slice(0, 5).map((t, i) => ({
+  const forecastData = transactions.slice(0, 5).map((t) => ({
     month: new Date(t.date).toLocaleDateString("en-US", { month: "short" }),
     spending: parseFloat(t.amount),
     forecast: parseFloat(t.amount) * 1.1,
@@ -155,6 +182,7 @@ export default function FinancesPage() {
                   </SelectContent>
                 </Select>
               </div>
+
               <div>
                 <Label htmlFor="merchant">Merchant</Label>
                 <Input
@@ -170,6 +198,7 @@ export default function FinancesPage() {
                   data-testid="input-transaction-merchant"
                 />
               </div>
+
               <div>
                 <Label htmlFor="amount">Amount</Label>
                 <Input
@@ -187,6 +216,7 @@ export default function FinancesPage() {
                   data-testid="input-transaction-amount"
                 />
               </div>
+
               <div>
                 <Label htmlFor="category">Category</Label>
                 <Select
@@ -211,6 +241,7 @@ export default function FinancesPage() {
                   </SelectContent>
                 </Select>
               </div>
+
               <div>
                 <Label htmlFor="date">Date</Label>
                 <Input
@@ -227,6 +258,7 @@ export default function FinancesPage() {
                 />
               </div>
             </div>
+
             <div className="flex gap-2 mt-4">
               <Button
                 onClick={handleAddTransaction}
@@ -247,18 +279,13 @@ export default function FinancesPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Finance Summary */}
         <FinanceSummaryCard
           balance={balance}
           income={monthlyIncome}
           expenses={totalExpenses}
           trend="up"
         />
-
-        {/* Budget Forecast */}
         <BudgetForecast data={forecastData} />
-
-        {/* Transaction List */}
         <TransactionList transactions={transactions as any} />
       </div>
     </div>
