@@ -2,9 +2,10 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { categorizeTransaction, initializeCategories } from "./lib/categorizer";
-import { insertTransactionSchema, insertTaskSchema, insertPanicEventSchema, insertProfileSchema, insertEmergencyContactSchema, insertSettingsSchema } from "@shared/schema";
+import { insertTransactionSchema, insertTaskSchema, insertPanicEventSchema, insertProfileSchema, insertEmergencyContactSchema, insertSettingsSchema, signupSchema, loginSchema } from "@shared/schema";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { generateSpendingInsights } from "./ml-insights";
+import { hashPassword, verifyPassword, generateUserId } from "./lib/auth";
 
 // Initialize Gemini AI
 const genAI = process.env.GEMINI_API_KEY 
@@ -25,6 +26,91 @@ export async function registerRoutes(app: Express): Promise<Server> {
   } catch (error) {
     console.error("Error initializing categories:", error);
   }
+
+  // Authentication routes
+  app.post("/api/auth/signup", async (req, res) => {
+    try {
+      const validated = signupSchema.parse(req.body);
+      
+      // Check if email already exists
+      const existingEmail = await storage.getProfileByEmail(validated.email);
+      if (existingEmail) {
+        return res.status(400).json({ error: "Email already registered" });
+      }
+
+      // Check if username already exists
+      const existingUsername = await storage.getProfileByUsername(validated.username);
+      if (existingUsername) {
+        return res.status(400).json({ error: "Username already taken" });
+      }
+
+      // Hash password
+      const passwordHash = await hashPassword(validated.password);
+      const userId = generateUserId();
+
+      // Create profile with hashed password
+      const profile = await storage.createProfile({
+        userId,
+        username: validated.username,
+        email: validated.email,
+        passwordHash,
+        baselineIncome: validated.baselineIncome,
+        currentBalance: validated.currentBalance,
+        spendingPattern: validated.spendingPattern,
+        surveyResult: validated.surveyResult,
+        dyslexiaFontOptIn: validated.dyslexiaFontOptIn,
+      });
+
+      // Create default settings
+      await storage.createSettings({
+        userId,
+        fontSize: "medium",
+        fontStyle: "normal",
+        density: "comfortable",
+        theme: "light",
+        motionPref: "default",
+        notificationPrefs: {},
+      });
+
+      // Return profile without password hash
+      const { passwordHash: _, ...profileWithoutPassword } = profile;
+      res.status(201).json({ user: profileWithoutPassword });
+    } catch (error: any) {
+      console.error("Error during signup:", error);
+      if (error.name === "ZodError") {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      res.status(500).json({ error: "Signup failed" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const validated = loginSchema.parse(req.body);
+
+      // Find user by email
+      const profile = await storage.getProfileByEmail(validated.email);
+      if (!profile) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+
+      // Verify password
+      const isValid = await verifyPassword(validated.password, profile.passwordHash);
+      if (!isValid) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+
+      // Return profile without password hash
+      const { passwordHash: _, ...profileWithoutPassword } = profile;
+      res.json({ user: profileWithoutPassword });
+    } catch (error: any) {
+      console.error("Error during login:", error);
+      if (error.name === "ZodError") {
+        return res.status(400).json({ error: "Validation failed", details: error.errors });
+      }
+      res.status(500).json({ error: "Login failed" });
+    }
+  });
 
   // Profile routes
   app.get("/api/profile", async (req, res) => {
@@ -61,27 +147,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Note: Profile creation is now handled through /api/auth/signup
+  // This endpoint is kept for backward compatibility but not recommended
   app.post("/api/profile", async (req, res) => {
-    try {
-      const validated = insertProfileSchema.parse(req.body);
-      const profile = await storage.createProfile(validated);
-      
-      // Create default settings for the user
-      await storage.createSettings({
-        userId: validated.userId,
-        fontSize: "medium",
-        fontStyle: "normal",
-        density: "comfortable",
-        theme: "light",
-        motionPref: "default",
-        notificationPrefs: {},
-      });
-      
-      res.json(profile);
-    } catch (error) {
-      console.error("Error creating profile:", error);
-      res.status(500).json({ error: "Failed to create profile" });
-    }
+    res.status(400).json({ 
+      error: "Please use /api/auth/signup to create a new account" 
+    });
   });
 
   // Settings routes
@@ -342,16 +413,6 @@ User question: ${message}`;
   });
 
   // Data management routes
-  app.post("/api/data/reset", async (req, res) => {
-    try {
-      await storage.resetDemoData();
-      res.json({ message: "Demo data reset successfully" });
-    } catch (error) {
-      console.error("Error resetting demo data:", error);
-      res.status(500).json({ error: "Failed to reset demo data" });
-    }
-  });
-
   app.delete("/api/data/clear", async (req, res) => {
     try {
       await storage.clearAllData();

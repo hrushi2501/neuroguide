@@ -15,7 +15,8 @@ export interface IStorage {
   // Profiles
   getProfile(userId: string): Promise<Profile | undefined>;
   getProfileByUsername(username: string): Promise<Profile | undefined>;
-  createProfile(profile: InsertProfile): Promise<Profile>;
+  getProfileByEmail(email: string): Promise<Profile | undefined>;
+  createProfile(profile: InsertProfile & { passwordHash: string }): Promise<Profile>;
   updateProfile(userId: string, updates: Partial<InsertProfile>): Promise<Profile | undefined>;
   
   // Settings
@@ -48,7 +49,6 @@ export interface IStorage {
   createCategory(category: InsertCategory): Promise<Category>;
   
   // Data Management
-  resetDemoData(): Promise<void>;
   clearAllData(): Promise<void>;
   isEmpty(): Promise<boolean>;
 }
@@ -281,11 +281,16 @@ export class FileStorage implements IStorage {
     return Array.from(this.profiles.values()).find(p => p.username === username);
   }
 
-  async createProfile(profile: InsertProfile): Promise<Profile> {
+  async getProfileByEmail(email: string): Promise<Profile | undefined> {
+    return Array.from(this.profiles.values()).find(p => p.email === email);
+  }
+
+  async createProfile(profile: InsertProfile & { passwordHash: string }): Promise<Profile> {
     const newProfile: Profile = {
       id: `profile_${Date.now()}`,
       ...profile,
       baselineIncome: profile.baselineIncome || null,
+      currentBalance: profile.currentBalance || null,
       spendingPattern: profile.spendingPattern || null,
       surveyResult: profile.surveyResult || null,
       dyslexiaFontOptIn: profile.dyslexiaFontOptIn || false,
@@ -377,6 +382,8 @@ export class FileStorage implements IStorage {
       recurrenceRule: task.recurrenceRule || null,
       status: task.status || "todo",
       reminderChannels: task.reminderChannels || null,
+      isRecurring: task.isRecurring || null,
+      daysOfWeek: task.daysOfWeek || null,
       createdAt: new Date(),
     };
     this.tasks.push(newTask);
@@ -493,198 +500,6 @@ export class FileStorage implements IStorage {
     ]);
   }
 
-  async resetDemoData(): Promise<void> {
-    await this.clearAllData();
-    await generateDemoData(this);
-  }
-}
-
-// Demo data generation helper functions
-function getRandomInt(min: number, max: number): number {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-function getRandomAmount(min: number, max: number): string {
-  return (Math.random() * (max - min) + min).toFixed(2);
-}
-
-function getRandomDate(daysAgo: number): Date {
-  const date = new Date();
-  date.setDate(date.getDate() - daysAgo);
-  date.setHours(getRandomInt(8, 20), getRandomInt(0, 59), 0, 0);
-  return date;
-}
-
-const MERCHANTS_BY_CATEGORY = {
-  Food: [
-    "Whole Foods", "Trader Joe's", "Safeway", "Starbucks", "Chipotle",
-    "Panera Bread", "McDonald's", "Subway", "Local Cafe", "Pizza Hut",
-    "Domino's", "Five Guys", "Taco Bell", "Wendy's", "In-N-Out"
-  ],
-  Transport: [
-    "Uber", "Lyft", "Shell Gas", "Chevron", "BP Gas Station",
-    "Metro Transit", "City Parking", "Toll Road", "Car Wash", "AAA"
-  ],
-  Bills: [
-    "PG&E Electric", "Comcast Internet", "AT&T Mobile", "Netflix",
-    "Spotify", "Rent Payment", "Water District", "Waste Management",
-    "Home Insurance", "Car Insurance"
-  ],
-  Entertainment: [
-    "AMC Theaters", "Netflix", "Spotify Premium", "Steam Games",
-    "PlayStation Store", "Apple Music", "YouTube Premium", "Hulu",
-    "Disney+", "Concert Tickets", "Museum Entry", "Bowling Alley"
-  ],
-  Shopping: [
-    "Amazon", "Target", "Walmart", "Best Buy", "IKEA", "Home Depot",
-    "Macy's", "Nike Store", "Apple Store", "Costco", "CVS Pharmacy",
-    "Walgreens", "REI", "Nordstrom"
-  ],
-  Healthcare: [
-    "CVS Pharmacy", "Walgreens Pharmacy", "Dr. Smith Office",
-    "Dental Clinic", "Vision Center", "Urgent Care", "Lab Tests",
-    "Physical Therapy", "Mental Health Clinic", "Prescription Refill"
-  ],
-  Other: [
-    "ATM Withdrawal", "Bank Fee", "Venmo Transfer", "PayPal Payment",
-    "Gift Purchase", "Donation", "Subscription Service", "Online Purchase"
-  ]
-};
-
-const AMOUNT_RANGES = {
-  Food: { min: 10, max: 150 },
-  Transport: { min: 5, max: 80 },
-  Bills: { min: 50, max: 300 },
-  Entertainment: { min: 15, max: 100 },
-  Shopping: { min: 20, max: 200 },
-  Healthcare: { min: 30, max: 500 },
-  Other: { min: 10, max: 150 }
-};
-
-export async function generateDemoData(storage: FileStorage): Promise<void> {
-  const userId = "user_demo";
-
-  // Create demo profile
-  await storage.createProfile({
-    userId,
-    username: "demo",
-    baselineIncome: "4000",
-    spendingPattern: "steady",
-    dyslexiaFontOptIn: false,
-  });
-
-  // Create demo settings
-  await storage.createSettings({
-    userId,
-    fontSize: "medium",
-    fontStyle: "normal",
-    density: "comfortable",
-    theme: "light",
-    motionPref: "default",
-    notificationPrefs: {},
-  });
-
-  // Create emergency contacts
-  const emergencyContacts = [
-    {
-      userId,
-      name: "Sarah Johnson",
-      relation: "Sister",
-      phone: "+1-555-0101",
-      email: "sarah.j@email.com",
-      methodPreference: "phone",
-    },
-    {
-      userId,
-      name: "Michael Chen",
-      relation: "Best Friend",
-      phone: "+1-555-0102",
-      email: "michael.chen@email.com",
-      methodPreference: "phone",
-    },
-    {
-      userId,
-      name: "Dr. Emily Rodriguez",
-      relation: "Therapist",
-      phone: "+1-555-0103",
-      email: "dr.rodriguez@clinic.com",
-      methodPreference: "email",
-    }
-  ];
-
-  for (const contact of emergencyContacts) {
-    await storage.createEmergencyContact(contact);
-  }
-
-  // Create sample tasks
-  const now = new Date();
-  const tasks = [
-    {
-      userId,
-      title: "Pay rent",
-      description: "Monthly rent payment due",
-      dueDate: new Date(now.getFullYear(), now.getMonth(), 1),
-      status: "todo" as const,
-    },
-    {
-      userId,
-      title: "Review monthly budget",
-      description: "Check spending patterns and adjust budget",
-      dueDate: new Date(now.getFullYear(), now.getMonth(), 15),
-      status: "todo" as const,
-    },
-    {
-      userId,
-      title: "Schedule dental checkup",
-      description: "6-month cleaning appointment",
-      status: "todo" as const,
-    },
-    {
-      userId,
-      title: "Update emergency fund",
-      description: "Transfer $200 to savings",
-      dueDate: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
-      status: "todo" as const,
-    }
-  ];
-
-  for (const task of tasks) {
-    await storage.createTask(task);
-  }
-
-  // Generate 60 days of transactions (1-2 months)
-  const categories = Object.keys(MERCHANTS_BY_CATEGORY) as Array<keyof typeof MERCHANTS_BY_CATEGORY>;
-  const transactions: InsertTransaction[] = [];
-
-  for (let daysAgo = 0; daysAgo < 60; daysAgo++) {
-    const transactionsPerDay = getRandomInt(3, 8);
-    
-    for (let i = 0; i < transactionsPerDay; i++) {
-      const category = categories[getRandomInt(0, categories.length - 1)];
-      const merchants = MERCHANTS_BY_CATEGORY[category];
-      const merchant = merchants[getRandomInt(0, merchants.length - 1)];
-      const range = AMOUNT_RANGES[category];
-      const amount = getRandomAmount(range.min, range.max);
-      const date = getRandomDate(daysAgo);
-
-      transactions.push({
-        userId,
-        date,
-        amount,
-        currency: "USD",
-        merchant,
-        category,
-      });
-    }
-  }
-
-  transactions.sort(() => Math.random() - 0.5);
-  
-  for (const transaction of transactions) {
-    await storage.createTransaction(transaction);
-  }
-
-  console.log(`✓ Demo data generated: ${transactions.length} transactions, ${tasks.length} tasks, ${emergencyContacts.length} emergency contacts`);
 }
 
 export const storage = new FileStorage();

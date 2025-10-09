@@ -106,9 +106,13 @@ userId: text("user_id").notNull().unique(),
 
 username: text("username").notNull(),
 
-email: text("email"),
+email: text("email").notNull().unique(),
+
+passwordHash: text("password_hash").notNull(),
 
 baselineIncome: numeric("baseline_income"),
+
+currentBalance: numeric("current_balance").default("0"),
 
 spendingPattern: spendingPatternEnum("spending_pattern"),
 
@@ -132,11 +136,40 @@ createdAt: true,
 
 updatedAt: true,
 
+passwordHash: true,
+
 });
 
 export type InsertProfile = z.infer<typeof insertProfileSchema>;
 
 export type Profile = typeof profiles.$inferSelect;
+
+// Signup schema with password validation
+export const signupSchema = insertProfileSchema.extend({
+  password: z.string()
+    .min(8, "Password must be at least 8 characters")
+    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+    .regex(/[a-z]/, "Password must contain at least one lowercase letter")
+    .regex(/[0-9]/, "Password must contain at least one number"),
+  email: z.string().email("Invalid email address"),
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  baselineIncome: z.string().refine(val => !isNaN(parseFloat(val)) && parseFloat(val) >= 0, {
+    message: "Salary must be a valid positive number"
+  }),
+  currentBalance: z.string().refine(val => !isNaN(parseFloat(val)), {
+    message: "Current balance must be a valid number"
+  }),
+});
+
+export type SignupData = z.infer<typeof signupSchema>;
+
+// Login schema
+export const loginSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export type LoginData = z.infer<typeof loginSchema>;
 
 
 
