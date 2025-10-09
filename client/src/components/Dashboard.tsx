@@ -15,7 +15,7 @@ import { UIModeSelector } from "./UIModeSelector";
 import { useTheme } from "@/lib/theme-provider";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
-import type { Transaction, Task, EmergencyContact } from "@shared/schema";
+import type { Transaction, Task, Profile } from "@shared/schema";
 
 export function Dashboard() {
   const [activeTab, setActiveTab] = useState("home");
@@ -24,8 +24,13 @@ export function Dashboard() {
   const { user } = useAuth();
 
   // Fetch real data
+  const { data: profile } = useQuery<Profile>({
+    queryKey: ["/api/profile", { userId: user?.id }],
+    enabled: !!user?.id,
+  });
+
   const { data: transactions = [] } = useQuery<Transaction[]>({
-    queryKey: ["/api/transactions", { userId: user?.id, limit: 10 }],
+    queryKey: ["/api/transactions", { userId: user?.id, limit: 50 }],
     enabled: !!user?.id,
   });
 
@@ -34,12 +39,25 @@ export function Dashboard() {
     enabled: !!user?.id,
   });
 
-  // Calculate finance summary
-  const balance = 5420; // Would come from profile/aggregated data
-  const income = 3500;
-  const expenses = transactions
-    .slice(0, 30)
+  // Calculate finance summary from real data
+  const totalIncome = transactions
+    .filter((t) => parseFloat(t.amount) > 0)
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+
+  const totalExpenses = transactions
+    .filter((t) => parseFloat(t.amount) < 0)
+    .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+
+  const baselineIncome = parseFloat(profile?.baselineIncome || "0");
+  const initialBalance = parseFloat(profile?.currentBalance || "0");
+  
+  // Calculate actual balance: initial balance + income - expenses
+  // Note: profile.currentBalance is the starting balance from signup, not auto-updated
+  const balance = initialBalance + totalIncome - totalExpenses;
+  const income = baselineIncome;
+  const expenses = totalExpenses;
+  
+  // Trend: up if spending is below 70% of income, down otherwise
   const trend = expenses < income * 0.7 ? "up" : "down";
 
   // Format tasks for display
@@ -69,14 +87,17 @@ export function Dashboard() {
     { month: "Oct", spending: 0, forecast: Math.round(expenses * 1.05) },
   ];
 
-  // Generate heatmap data
+  // Generate heatmap data - only count expenses (negative amounts)
   const generateHeatmapDays = () => {
     const days = [];
     const dailySpending: { [key: number]: number } = {};
     
     transactions.forEach(t => {
-      const day = new Date(t.date).getDate();
-      dailySpending[day] = (dailySpending[day] || 0) + parseFloat(t.amount);
+      const amount = parseFloat(t.amount);
+      if (amount < 0) {
+        const day = new Date(t.date).getDate();
+        dailySpending[day] = (dailySpending[day] || 0) + Math.abs(amount);
+      }
     });
     
     for (let i = 1; i <= 31; i++) {

@@ -392,11 +392,7 @@ export default function InsightsPage() {
               Based on current spending patterns:
             </p>
             <p className="text-4xl font-bold text-primary mb-2">
-              $
-              {(
-                transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0) *
-                1.1
-              ).toFixed(2)}
+              ${forecastNextMonth.toFixed(2)}
             </p>
             <p className="text-xs text-muted-foreground">
               Estimated next month (10% buffer)
