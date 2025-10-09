@@ -412,6 +412,121 @@ User question: ${message}`;
     }
   });
 
+  // n8n Webhook Integration for Bill Export and Reminders
+  app.post("/api/n8n/export-bills", async (req, res) => {
+    try {
+      const { userId, n8nWebhookUrl } = req.body;
+      
+      if (!userId) {
+        return res.status(400).json({ error: "userId is required" });
+      }
+      
+      if (!n8nWebhookUrl) {
+        return res.status(400).json({ error: "n8nWebhookUrl is required" });
+      }
+
+      // Get user profile
+      const profile = await storage.getProfile(userId);
+      if (!profile) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      // Get transactions (filter for bills category)
+      const transactions = await storage.getTransactions(userId, 100);
+      const billTransactions = transactions.filter(t => 
+        t.category?.toLowerCase() === 'bills' || 
+        t.merchant?.toLowerCase().includes('bill') ||
+        t.merchant?.toLowerCase().includes('rent') ||
+        t.merchant?.toLowerCase().includes('insurance')
+      );
+
+      // Get tasks (filter for bill-related tasks)
+      const tasks = await storage.getTasks(userId);
+      const billTasks = tasks.filter(t => 
+        t.title.toLowerCase().includes('bill') || 
+        t.title.toLowerCase().includes('pay') ||
+        t.title.toLowerCase().includes('rent')
+      );
+
+      // Prepare data for n8n/Google Sheets
+      const billData = {
+        user: {
+          email: profile.email,
+          username: profile.username,
+          userId: profile.userId
+        },
+        bills: billTasks.map(task => ({
+          name: task.title,
+          description: task.description,
+          dueDate: task.dueDate,
+          status: task.status,
+          createdAt: task.createdAt
+        })),
+        transactions: billTransactions.map(tx => ({
+          merchant: tx.merchant,
+          amount: tx.amount,
+          date: tx.date,
+          category: tx.category,
+          note: tx.note
+        })),
+        exportedAt: new Date().toISOString()
+      };
+
+      // Send to n8n webhook
+      const response = await fetch(n8nWebhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(billData)
+      });
+
+      if (!response.ok) {
+        throw new Error(`n8n webhook failed: ${response.statusText}`);
+      }
+
+      res.json({ 
+        message: "Bills exported successfully to n8n",
+        billCount: billTasks.length,
+        transactionCount: billTransactions.length
+      });
+    } catch (error: any) {
+      console.error("Error exporting bills to n8n:", error);
+      res.status(500).json({ error: "Failed to export bills", details: error.message });
+    }
+  });
+
+  // n8n Webhook to receive bill reminders configuration
+  app.post("/api/n8n/configure-reminders", async (req, res) => {
+    try {
+      const { userId, webhookUrl, reminderTimes } = req.body;
+      
+      if (!userId || !webhookUrl) {
+        return res.status(400).json({ error: "userId and webhookUrl are required" });
+      }
+
+      // Store the webhook URL in user settings
+      const settings = await storage.getSettings(userId);
+      if (!settings) {
+        return res.status(404).json({ error: "User settings not found" });
+      }
+
+      const updatedSettings = await storage.updateSettings(userId, {
+        notificationPrefs: {
+          ...(typeof settings.notificationPrefs === 'object' && settings.notificationPrefs !== null ? settings.notificationPrefs : {}),
+          n8nWebhookUrl: webhookUrl,
+          reminderTimes: reminderTimes || [24, 12] // Default: 24hr and 12hr before due
+        }
+      });
+
+      res.json({ 
+        message: "n8n reminder configuration saved successfully",
+        settings: updatedSettings
+      });
+    } catch (error: any) {
+      console.error("Error configuring n8n reminders:", error);
+      res.status(500).json({ error: "Failed to configure reminders" });
+    }
+  });
+
   // Data management routes
   app.delete("/api/data/clear", async (req, res) => {
     try {
