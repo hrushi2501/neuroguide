@@ -17,11 +17,13 @@ import {
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { localStorageManager } from "@/lib/localStorage";
+import { useCalmMode } from "@/contexts/CalmModeContext";
 import type { Profile, Transaction } from "@shared/schema";
 
 export default function HomePage() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
+  const { isCalmMode } = useCalmMode();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -99,29 +101,33 @@ export default function HomePage() {
   return (
     <div className="space-y-10 max-w-7xl mx-auto px-4 md:px-8">
       {/* 🌅 Hero Section */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/10 via-background to-accent/10 p-8 md:p-12">
+      <div className={`relative overflow-hidden rounded-2xl p-8 md:p-12 ${
+        isCalmMode ? 'bg-muted/20' : 'bg-gradient-to-br from-primary/10 via-background to-accent/10'
+      }`}>
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex-1 space-y-3">
             <h1 className="text-3xl md:text-4xl font-bold flex items-center gap-3">
-              Welcome back, {username}!{" "}
-              <Hand className="h-8 w-8 text-primary" />
+              {isCalmMode ? `Hello, ${username}` : `Welcome back, ${username}!`}
+              {!isCalmMode && <Hand className="h-8 w-8 text-primary" />}
             </h1>
             <p className="text-lg text-muted-foreground">
               Let's make today a calm and productive one.
             </p>
           </div>
 
-          <div className="flex gap-4 opacity-80">
-            <div className="animate-bounce" style={{ animationDelay: "0s" }}>
-              <DollarSign className="h-14 w-14 text-primary" />
+          {!isCalmMode && (
+            <div className="flex gap-4 opacity-80">
+              <div className="animate-bounce" style={{ animationDelay: "0s" }}>
+                <DollarSign className="h-14 w-14 text-primary" />
+              </div>
+              <div className="animate-bounce" style={{ animationDelay: "0.2s" }}>
+                <BarChart3 className="h-14 w-14 text-chart-4" />
+              </div>
+              <div className="animate-bounce" style={{ animationDelay: "0.4s" }}>
+                <Sparkles className="h-14 w-14 text-primary" />
+              </div>
             </div>
-            <div className="animate-bounce" style={{ animationDelay: "0.2s" }}>
-              <BarChart3 className="h-14 w-14 text-chart-4" />
-            </div>
-            <div className="animate-bounce" style={{ animationDelay: "0.4s" }}>
-              <Sparkles className="h-14 w-14 text-primary" />
-            </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -140,22 +146,20 @@ export default function HomePage() {
       )}
 
       {/* 💰 Quick Stats */}
-      <div className="grid gap-6 md:grid-cols-3">
-        {/* Each card content centered */}
-        <Card className="border-2 hover-elevate transition-all text-center">
-          {" "}
-          {/* ✅ FIXED */}
+      <div className={`grid gap-6 ${isCalmMode ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
+        {/* Balance Card */}
+        <Card className={`border-2 text-center ${isCalmMode ? '' : 'hover-elevate transition-all'}`}>
           <CardHeader className="flex flex-col items-center pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Current Balance
             </CardTitle>
-            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mt-2">
-              <PiggyBank className="h-6 w-6 text-primary" />
-            </div>
+            {!isCalmMode && (
+              <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mt-2">
+                <PiggyBank className="h-6 w-6 text-primary" />
+              </div>
+            )}
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center">
-            {" "}
-            {/* ✅ FIXED */}
             <div className="text-3xl font-bold mb-2">${balance.toFixed(2)}</div>
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               {balance >= 0 ? (
@@ -173,41 +177,39 @@ export default function HomePage() {
           </CardContent>
         </Card>
 
-        <Card className="border-2 hover-elevate transition-all text-center">
-          {" "}
-          {/* ✅ FIXED */}
-          <CardHeader className="flex flex-col items-center pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              This Month Income
-            </CardTitle>
-            <div className="h-12 w-12 rounded-full bg-chart-2/10 flex items-center justify-center mt-2">
-              <TrendingUp className="h-6 w-6 text-chart-2" />
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center justify-center">
-            {" "}
-            {/* ✅ FIXED */}
-            <div className="text-3xl font-bold mb-2 text-chart-2">
-              ${monthlyIncome.toFixed(2)}
-            </div>
-            <p className="text-xs text-muted-foreground">Monthly budget set</p>
-          </CardContent>
-        </Card>
+        {/* Income Card - Hidden in Calm Mode */}
+        {!isCalmMode && (
+          <Card className="border-2 hover-elevate transition-all text-center">
+            <CardHeader className="flex flex-col items-center pb-3">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                This Month Income
+              </CardTitle>
+              <div className="h-12 w-12 rounded-full bg-chart-2/10 flex items-center justify-center mt-2">
+                <TrendingUp className="h-6 w-6 text-chart-2" />
+              </div>
+            </CardHeader>
+            <CardContent className="flex flex-col items-center justify-center">
+              <div className="text-3xl font-bold mb-2 text-chart-2">
+                ${monthlyIncome.toFixed(2)}
+              </div>
+              <p className="text-xs text-muted-foreground">Monthly budget set</p>
+            </CardContent>
+          </Card>
+        )}
 
-        <Card className="border-2 hover-elevate transition-all text-center">
-          {" "}
-          {/* ✅ FIXED */}
+        {/* Spending Card */}
+        <Card className={`border-2 text-center ${isCalmMode ? '' : 'hover-elevate transition-all'}`}>
           <CardHeader className="flex flex-col items-center pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               This Month Spending
             </CardTitle>
-            <div className="h-12 w-12 rounded-full bg-chart-3/10 flex items-center justify-center mt-2">
-              <DollarSign className="h-6 w-6 text-chart-3" />
-            </div>
+            {!isCalmMode && (
+              <div className="h-12 w-12 rounded-full bg-chart-3/10 flex items-center justify-center mt-2">
+                <DollarSign className="h-6 w-6 text-chart-3" />
+              </div>
+            )}
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center">
-            {" "}
-            {/* ✅ FIXED */}
             <div className="text-3xl font-bold mb-2">
               ${thisMonthSpending.toFixed(2)}
             </div>
@@ -233,20 +235,17 @@ export default function HomePage() {
 
       {/* 🚀 Quick Access Section */}
       <div className="space-y-6 text-center">
-        {" "}
-        {/* ✅ FIXED center */}
         <div className="flex items-center justify-center gap-2">
-          {" "}
-          {/* ✅ centered */}
-          <Sparkles className="h-5 w-5 text-primary" />
+          {!isCalmMode && <Sparkles className="h-5 w-5 text-primary" />}
           <h2 className="text-2xl font-semibold">Quick Access</h2>
         </div>
         <div className="flex flex-wrap justify-center gap-4">
-          {" "}
-          {/* ✅ replaced grid with centered flex */}
           <Button
             size="lg"
-            className="bg-gradient-to-br from-primary to-primary/80 text-white rounded-2xl py-6 px-8 hover:scale-[1.02] transition-transform"
+            className={isCalmMode 
+              ? "rounded-2xl py-6 px-8"
+              : "bg-gradient-to-br from-primary to-primary/80 text-white rounded-2xl py-6 px-8 hover:scale-[1.02] transition-transform"
+            }
             onClick={() => setLocation("/finances")}
           >
             <DollarSign className="h-8 w-8 mr-2" />
@@ -254,61 +253,66 @@ export default function HomePage() {
           </Button>
           <Button
             size="lg"
-            className="bg-gradient-to-br from-chart-2 to-chart-2/80 text-white rounded-2xl py-6 px-8 hover:scale-[1.02] transition-transform"
+            className={isCalmMode 
+              ? "rounded-2xl py-6 px-8"
+              : "bg-gradient-to-br from-chart-2 to-chart-2/80 text-white rounded-2xl py-6 px-8 hover:scale-[1.02] transition-transform"
+            }
             onClick={() => setLocation("/tasks")}
           >
             <CheckSquare className="h-8 w-8 mr-2" />
             <span className="font-semibold">Manage Tasks</span>
           </Button>
-          <Button
-            size="lg"
-            className="bg-gradient-to-br from-chart-4 to-chart-4/80 text-white rounded-2xl py-6 px-8 hover:scale-[1.02] transition-transform"
-            onClick={() => setLocation("/insights")}
-          >
-            <BarChart3 className="h-8 w-8 mr-2" />
-            <span className="font-semibold">View Insights</span>
-          </Button>
+          {!isCalmMode && (
+            <Button
+              size="lg"
+              className="bg-gradient-to-br from-chart-4 to-chart-4/80 text-white rounded-2xl py-6 px-8 hover:scale-[1.02] transition-transform"
+              onClick={() => setLocation("/insights")}
+            >
+              <BarChart3 className="h-8 w-8 mr-2" />
+              <span className="font-semibold">View Insights</span>
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* 🌟 Features Section */}
-      <div className="space-y-6">
-        {" "}
-        {/* ✅ added section title */}
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-primary" />
-          <h2 className="text-2xl font-semibold">Features</h2>
+      {/* 🌟 Features Section - Hidden in Calm Mode */}
+      {!isCalmMode && (
+        <div className="space-y-6">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" />
+            <h2 className="text-2xl font-semibold">Features</h2>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
+              <Brain className="h-8 w-8 text-primary mb-2" />
+              <CardTitle className="text-base font-semibold">
+                Neurodivergent-First Design
+              </CardTitle>
+            </Card>
+
+            <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
+              <Bot className="h-8 w-8 text-primary mb-2" />
+              <CardTitle className="text-base font-semibold">
+                AI-Powered Assistant
+              </CardTitle>
+            </Card>
+
+            <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
+              <DollarSign className="h-8 w-8 text-primary mb-2" />
+              <CardTitle className="text-base font-semibold">
+                Smart Financial Tracking
+              </CardTitle>
+            </Card>
+
+            <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
+              <Heart className="h-8 w-8 text-primary mb-2" />
+              <CardTitle className="text-base font-semibold">
+                Panic Mode Support
+              </CardTitle>
+            </Card>
+          </div>
         </div>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
-            <Brain className="h-8 w-8 text-primary mb-2" />
-            <CardTitle className="text-base font-semibold">
-              Neurodivergent-First Design
-            </CardTitle>
-          </Card>
-
-          <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
-            <Bot className="h-8 w-8 text-primary mb-2" />
-            <CardTitle className="text-base font-semibold">
-              AI-Powered Assistant
-            </CardTitle>
-          </Card>
-
-          <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
-            <DollarSign className="h-8 w-8 text-primary mb-2" />
-            <CardTitle className="text-base font-semibold">
-              Smart Financial Tracking
-            </CardTitle>
-          </Card>
-
-          <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
-            <Heart className="h-8 w-8 text-primary mb-2" />
-            <CardTitle className="text-base font-semibold">
-              Panic Mode Support
-            </CardTitle>
-          </Card>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

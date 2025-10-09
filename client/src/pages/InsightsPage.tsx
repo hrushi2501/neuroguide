@@ -14,6 +14,7 @@ import {
 import { SpendingHeatmap } from "@/components/SpendingHeatmap";
 import { AIInsightBox } from "@/components/AIInsightBox";
 import { TrendingUp, RotateCcw } from "lucide-react";
+import { useCalmMode } from "@/contexts/CalmModeContext";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,6 +42,7 @@ const formatDateLocal = (d: Date) => {
 export default function InsightsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { isCalmMode } = useCalmMode();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -222,40 +224,51 @@ export default function InsightsPage() {
       {/* 2-Column Layout: Pie Chart + Top Purchases */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Spending by Category */}
-        <Card className="hover:shadow-md transition-shadow">
+        <Card className={isCalmMode ? '' : 'hover:shadow-md transition-shadow'}>
           <CardHeader>
             <CardTitle>Spending by Category</CardTitle>
           </CardHeader>
           <CardContent>
             {categoryData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <PieChart>
-                  <Pie
-                    data={categoryData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    label={({ name, percent }: any) =>
-                      `${name} ${(percent * 100).toFixed(0)}%`
-                    }
-                    outerRadius={80}
-                    dataKey="value"
-                  >
-                    {categoryData.map((entry, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={COLORS[index % COLORS.length]}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(v: any) =>
-                      typeof v === "number" ? `$${v.toFixed(2)}` : v
-                    }
-                  />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
+              isCalmMode ? (
+                <div className="space-y-3">
+                  {categoryData.map((item, index) => (
+                    <div key={index} className="flex justify-between items-center p-2 border-b">
+                      <span className="font-medium">{item.name}</span>
+                      <span className="text-lg font-semibold">${item.value.toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie
+                      data={categoryData}
+                      cx="50%"
+                      cy="50%"
+                      labelLine={false}
+                      label={({ name, percent }: any) =>
+                        `${name} ${(percent * 100).toFixed(0)}%`
+                      }
+                      outerRadius={80}
+                      dataKey="value"
+                    >
+                      {categoryData.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={COLORS[index % COLORS.length]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(v: any) =>
+                        typeof v === "number" ? `$${v.toFixed(2)}` : v
+                      }
+                    />
+                    <Legend />
+                  </PieChart>
+                </ResponsiveContainer>
+              )
             ) : (
               <div className="h-[300px] flex items-center justify-center text-sm text-muted-foreground">
                 No spending data available
@@ -265,7 +278,7 @@ export default function InsightsPage() {
         </Card>
 
         {/* Top 5 Purchases */}
-        <Card className="hover:shadow-md transition-shadow">
+        <Card className={isCalmMode ? '' : 'hover:shadow-md transition-shadow'}>
           <CardHeader>
             <CardTitle>Top 5 Biggest Purchases</CardTitle>
           </CardHeader>
@@ -279,7 +292,7 @@ export default function InsightsPage() {
                 top5Purchases.map((tx) => (
                   <div
                     key={tx.id}
-                    className="flex justify-between items-center p-3 rounded-lg bg-muted/50 hover:shadow-md transition-shadow"
+                    className={`flex justify-between items-center p-3 rounded-lg bg-muted/50 ${isCalmMode ? '' : 'hover:shadow-md transition-shadow'}`}
                   >
                     <div className="flex-1">
                       <p className="font-medium">
@@ -313,43 +326,64 @@ export default function InsightsPage() {
           </CardHeader>
 
           <CardContent className="flex flex-col items-center justify-center gap-4">
-            <SpendingHeatmap
-              month={new Date(currentYear, currentMonth).toLocaleDateString(
-                "en-US",
-                {
-                  month: "long",
-                  year: "numeric",
-                },
-              )}
-              days={heatmapDays}
-              dailyBudget={dailyBudget}
-            />
-
-            {/* 🌈 Dynamic Heatmap Legend */}
-            <div className="flex flex-col items-center gap-2 mt-4">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span>Low</span>
-                <div
-                  className="w-40 h-3 rounded-full"
-                  style={{
-                    background:
-                      "linear-gradient(to right, #22c55e, #eab308, #ef4444)", // green → yellow → red
-                  }}
-                />
-                <span>High</span>
+            {isCalmMode ? (
+              <div className="w-full space-y-3">
+                <p className="text-sm text-muted-foreground text-center mb-4">Top spending days this month:</p>
+                {heatmapDays
+                  .filter(d => d.amount > 0)
+                  .sort((a, b) => b.amount - a.amount)
+                  .slice(0, 5)
+                  .map((day, idx) => (
+                    <div key={idx} className="flex justify-between items-center p-2 border-b">
+                      <span>{new Date(day.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
+                      <span className="font-semibold">${day.amount.toFixed(2)}</span>
+                    </div>
+                  ))}
+                {heatmapDays.filter(d => d.amount > 0).length === 0 && (
+                  <p className="text-sm text-muted-foreground text-center py-4">No spending recorded this month</p>
+                )}
               </div>
-              <p className="text-[11px] text-muted-foreground">
-                Daily spending intensity (relative to your budget)
-              </p>
-            </div>
+            ) : (
+              <>
+                <SpendingHeatmap
+                  month={new Date(currentYear, currentMonth).toLocaleDateString(
+                    "en-US",
+                    {
+                      month: "long",
+                      year: "numeric",
+                    },
+                  )}
+                  days={heatmapDays}
+                  dailyBudget={dailyBudget}
+                />
+
+                {/* 🌈 Dynamic Heatmap Legend */}
+                <div className="flex flex-col items-center gap-2 mt-4">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span>Low</span>
+                    <div
+                      className="w-40 h-3 rounded-full"
+                      style={{
+                        background:
+                          "linear-gradient(to right, #22c55e, #eab308, #ef4444)", // green → yellow → red
+                      }}
+                    />
+                    <span>High</span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Daily spending intensity (relative to your budget)
+                  </p>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
         {/* Budget Forecast */}
-        <Card className="hover-elevate flex flex-col justify-center w-full h-full text-center">
+        <Card className={`flex flex-col justify-center w-full h-full text-center ${isCalmMode ? '' : 'hover-elevate'}`}>
           <CardHeader className="flex flex-col items-center justify-center pb-0">
             <CardTitle className="flex items-center justify-center gap-2 text-center">
-              <TrendingUp className="h-5 w-5 text-chart-2" />
+              {!isCalmMode && <TrendingUp className="h-5 w-5 text-chart-2" />}
               <span>Budget Forecast (Next Month)</span>
             </CardTitle>
           </CardHeader>

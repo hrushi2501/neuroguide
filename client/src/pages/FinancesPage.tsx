@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Plus, TrendingUp, DollarSign } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { localStorageManager } from "@/lib/localStorage";
+import { useCalmMode } from "@/contexts/CalmModeContext";
 import type { Profile, Transaction } from "@shared/schema";
 
 import {
@@ -29,6 +30,7 @@ interface FinanceSummaryCardProps {
   expenses: number;
   trend: "up" | "down";
   chartData: { day: string; income: number; expenses: number }[];
+  isCalmMode?: boolean;
 }
 
 function FinanceSummaryCard({
@@ -37,6 +39,7 @@ function FinanceSummaryCard({
   expenses,
   trend,
   chartData,
+  isCalmMode = false,
 }: FinanceSummaryCardProps) {
   return (
     <Card className="h-full" data-testid="card-finance-summary">
@@ -56,13 +59,13 @@ function FinanceSummaryCard({
         <div className="grid grid-cols-2 gap-4">
           <div>
             <p className="text-xs text-muted-foreground">Income</p>
-            <p className="text-lg font-semibold text-green-600">
+            <p className={`text-lg font-semibold ${isCalmMode ? '' : 'text-green-600'}`}>
               +${income.toFixed(2)}
             </p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Expenses</p>
-            <p className="text-lg font-semibold text-red-600">
+            <p className={`text-lg font-semibold ${isCalmMode ? '' : 'text-red-600'}`}>
               -${expenses.toFixed(2)}
             </p>
           </div>
@@ -71,18 +74,18 @@ function FinanceSummaryCard({
         <div className="flex items-center gap-2 text-sm">
           {trend === "up" ? (
             <>
-              <TrendingUp className="h-4 w-4 text-green-600" />
-              <span className="text-green-600">Spending under control</span>
+              <TrendingUp className={`h-4 w-4 ${isCalmMode ? 'text-muted-foreground' : 'text-green-600'}`} />
+              <span className={isCalmMode ? '' : 'text-green-600'}>Spending under control</span>
             </>
           ) : (
             <>
-              <span className="text-red-600">↓</span>
-              <span className="text-red-600">Watch your spending</span>
+              <span className={isCalmMode ? '' : 'text-red-600'}>↓</span>
+              <span className={isCalmMode ? '' : 'text-red-600'}>Watch your spending</span>
             </>
           )}
         </div>
 
-        {chartData.length > 0 && (
+        {!isCalmMode && chartData.length > 0 && (
           <div className="h-[220px] pt-2">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
@@ -115,9 +118,10 @@ function FinanceSummaryCard({
 
 interface BudgetForecastProps {
   data: { month: string; spending: number; forecast: number; date?: Date }[];
+  isCalmMode?: boolean;
 }
 
-function BudgetForecast({ data }: BudgetForecastProps) {
+function BudgetForecast({ data, isCalmMode = false }: BudgetForecastProps) {
   const today = new Date();
   const futureData = data.map((d, i) => {
     const futureDate = new Date(today);
@@ -147,43 +151,54 @@ function BudgetForecast({ data }: BudgetForecastProps) {
       </CardHeader>
 
       <CardContent>
-        <div className="h-64">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={futureData}
-              margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis
-                dataKey="dateLabel"
-                angle={-20}
-                textAnchor="end"
-                height={50}
-                tickMargin={10}
-              />
-              <YAxis allowDecimals={false} domain={[0, yMax]} />
-              <ReTooltip />
-              <Legend verticalAlign="top" height={36} />
-              <Line
-                type="monotone"
-                dataKey="spending"
-                stroke="hsl(var(--primary))"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                name="Spending"
-              />
-              <Line
-                type="monotone"
-                dataKey="forecast"
-                stroke="hsl(var(--chart-3))"
-                strokeWidth={2}
-                strokeDasharray="5 5"
-                dot={{ r: 3 }}
-                name="Forecast"
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        {!isCalmMode ? (
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={futureData}
+                margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="dateLabel"
+                  angle={-20}
+                  textAnchor="end"
+                  height={50}
+                  tickMargin={10}
+                />
+                <YAxis allowDecimals={false} domain={[0, yMax]} />
+                <ReTooltip />
+                <Legend verticalAlign="top" height={36} />
+                <Line
+                  type="monotone"
+                  dataKey="spending"
+                  stroke="hsl(var(--primary))"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                  name="Spending"
+                />
+                <Line
+                  type="monotone"
+                  dataKey="forecast"
+                  stroke="hsl(var(--chart-3))"
+                  strokeWidth={2}
+                  strokeDasharray="5 5"
+                  dot={{ r: 3 }}
+                  name="Forecast"
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Average daily spending: ${(futureData.reduce((sum, d) => sum + (d.spending || 0), 0) / futureData.length).toFixed(2)}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Projected daily spending: ${(futureData.reduce((sum, d) => sum + (d.forecast || 0), 0) / futureData.length).toFixed(2)}
+            </p>
+          </div>
+        )}
         <p className="text-xs text-muted-foreground mt-4 text-center">
           Based on your recent spending trends.
         </p>
@@ -204,6 +219,7 @@ interface Bill {
 export default function FinancesPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { isCalmMode } = useCalmMode();
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
@@ -565,8 +581,9 @@ export default function FinancesPage() {
           expenses={totalExpenses}
           trend={trend}
           chartData={summaryChartData}
+          isCalmMode={isCalmMode}
         />
-        <BudgetForecast data={forecastData} />
+        <BudgetForecast data={forecastData} isCalmMode={isCalmMode} />
         <Card className="max-h-[450px] overflow-y-auto">
           <CardHeader>
             <CardTitle>Transactions</CardTitle>

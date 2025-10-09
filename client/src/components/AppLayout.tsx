@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { Home, DollarSign, BarChart3, CheckSquare, Users, Settings as SettingsIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,9 +6,11 @@ import { Header } from "./Header";
 import { PanicButton } from "./PanicButton";
 import { PanicOverlay } from "./PanicOverlay";
 import { ChatbotWidget } from "./ChatbotWidget";
+import { CalmModePopup } from "./CalmModePopup";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
+import { useCalmMode } from "@/contexts/CalmModeContext";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -19,11 +21,27 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { user } = useAuth();
   const [panicOverlayOpen, setPanicOverlayOpen] = useState(false);
   const [stressDetected, setStressDetected] = useState(false);
+  const { showPanicOverlay, dismissPanicOverlay, isCalmMode, toggleCalmMode } = useCalmMode();
 
   const { data: emergencyContacts = [] } = useQuery<any[]>({
     queryKey: ["/api/emergency-contacts", user?.id],
     enabled: !!user?.id,
   });
+
+  useEffect(() => {
+    if (showPanicOverlay && !isCalmMode) {
+      toggleCalmMode();
+    }
+  }, [showPanicOverlay, isCalmMode, toggleCalmMode]);
+
+  const isOverlayOpen = panicOverlayOpen || showPanicOverlay;
+
+  const handleCloseOverlay = () => {
+    setPanicOverlayOpen(false);
+    if (showPanicOverlay) {
+      dismissPanicOverlay();
+    }
+  };
 
   const navItems = [
     { path: "/home", label: "Home", icon: Home },
@@ -69,14 +87,15 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Fixed Components */}
       <PanicButton onClick={() => setPanicOverlayOpen(true)} />
       <PanicOverlay 
-        open={panicOverlayOpen} 
-        onClose={() => setPanicOverlayOpen(false)}
+        open={isOverlayOpen} 
+        onClose={handleCloseOverlay}
         contacts={emergencyContacts.map(c => ({
           ...c,
           email: c.email || undefined,
           methodPreference: c.methodPreference || undefined
         }))}
       />
+      <CalmModePopup />
       <ChatbotWidget onStressDetected={setStressDetected} />
     </div>
   );
