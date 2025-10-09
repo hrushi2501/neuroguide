@@ -93,14 +93,9 @@ export function AppLayout({ children }: AppLayoutProps) {
       <PanicOverlay 
         open={isOverlayOpen} 
         onClose={handleCloseOverlay}
-        contacts={emergencyContacts.map(c => ({
-          ...c,
-          email: c.email || undefined,
-          methodPreference: c.methodPreference || undefined
-        }))}
       />
       <CalmModePopup />
-      <ChatbotWidget onStressDetected={setStressDetected} />
+      <ChatbotWidget />
     </div>
   );
 }
