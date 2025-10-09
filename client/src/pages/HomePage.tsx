@@ -278,7 +278,7 @@ export default function HomePage() {
       {/* 🌟 Features Section - Hidden in Calm Mode */}
       {!isCalmMode && (
         <div className="space-y-6">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" />
             <h2 className="text-2xl font-semibold">Features</h2>
           </div>

@@ -20,8 +20,7 @@ import type { Transaction, Task, EmergencyContact } from "@shared/schema";
 export function Dashboard() {
   const [activeTab, setActiveTab] = useState("home");
   const [panicOverlayOpen, setPanicOverlayOpen] = useState(false);
-  const [stressDetected, setStressDetected] = useState(false);
-  const { uiMode, setUIMode } = useTheme();
+  const { uiMode } = useTheme();
   const { user } = useAuth();
 
   // Fetch real data
@@ -34,18 +33,6 @@ export function Dashboard() {
     queryKey: ["/api/tasks", { userId: user?.id }],
     enabled: !!user?.id,
   });
-
-  const { data: emergencyContacts = [] } = useQuery<EmergencyContact[]>({
-    queryKey: ["/api/emergency-contacts", { userId: user?.id }],
-    enabled: !!user?.id,
-  });
-
-  // Auto-switch to simplify mode when stress is detected
-  useEffect(() => {
-    if (stressDetected && uiMode !== "simplify") {
-      setUIMode("simplify");
-    }
-  }, [stressDetected, uiMode, setUIMode]);
 
   // Calculate finance summary
   const balance = 5420; // Would come from profile/aggregated data
@@ -94,7 +81,7 @@ export function Dashboard() {
     
     for (let i = 1; i <= 31; i++) {
       days.push({
-        date: i,
+        date: i.toString(),
         amount: dailySpending[i] || 0,
         isOverBudget: (dailySpending[i] || 0) > 100
       });
@@ -127,7 +114,11 @@ export function Dashboard() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <NavigationTabs activeTab={activeTab} onTabChange={setActiveTab} />
+      <NavigationTabs 
+        activeTab={activeTab} 
+        onTabChange={setActiveTab}
+        onPanicClick={() => setPanicOverlayOpen(true)}
+      />
       
       <main className="container mx-auto px-6 py-6 space-y-6">
         <div className="flex justify-between items-center">
@@ -168,13 +159,8 @@ export function Dashboard() {
       <PanicOverlay 
         open={panicOverlayOpen} 
         onClose={() => setPanicOverlayOpen(false)}
-        contacts={emergencyContacts.map(c => ({
-          ...c,
-          email: c.email || undefined,
-          methodPreference: c.methodPreference || undefined
-        }))}
       />
-      <ChatbotWidget onStressDetected={setStressDetected} />
+      <ChatbotWidget />
     </div>
   );
 }
