@@ -81,7 +81,6 @@ export default function FinancesPage() {
     toast({ title: "Transaction added successfully" });
   };
 
-  // Calculate financial summary
   const totalIncome = transactions
     .filter((t) => parseFloat(t.amount) > 0)
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
@@ -90,7 +89,12 @@ export default function FinancesPage() {
     .filter((t) => parseFloat(t.amount) < 0)
     .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
 
-  const monthlyIncome = parseFloat(profile?.baselineIncome || "0");
+  // Use either the baseline income (if set) or calculated total income
+  const monthlyIncome = parseFloat(
+    profile?.baselineIncome || totalIncome.toString() || "0",
+  );
+
+  // Keep the same variable name — no redeclaration
   const balance = monthlyIncome - totalExpenses;
 
   // Prepare forecast data
