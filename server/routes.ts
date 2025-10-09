@@ -2,23 +2,17 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { categorizeTransaction, initializeCategories } from "./lib/categorizer";
-import {
-  insertTransactionSchema,
-  insertTaskSchema,
-  insertPanicEventSchema,
-  insertProfileSchema,
-  insertEmergencyContactSchema,
-  insertSettingsSchema,
-} from "@shared/schema";
+import { insertTransactionSchema, insertTaskSchema, insertPanicEventSchema, insertProfileSchema, insertEmergencyContactSchema, insertSettingsSchema } from "@shared/schema";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { generateSpendingInsights } from "./ml-insights";
 
 // Initialize Gemini AI
-const genAI = process.env.GEMINI_API_KEY
+const genAI = process.env.GEMINI_API_KEY 
   ? new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
   : null;
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  
   // Initialize categories on startup
   try {
     const existingCategories = await storage.getCategories();
@@ -39,7 +33,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!userId) {
         return res.status(400).json({ error: "userId is required" });
       }
-
+      
       const profile = await storage.getProfile(userId);
       res.json(profile || null);
     } catch (error) {
@@ -54,12 +48,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!username) {
         return res.status(400).json({ error: "username is required" });
       }
-
+      
       const profile = await storage.getProfileByUsername(username);
       if (!profile) {
         return res.status(404).json({ error: "User not found" });
       }
-
+      
       res.json(profile);
     } catch (error) {
       console.error("Error fetching profile by username:", error);
@@ -71,7 +65,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validated = insertProfileSchema.parse(req.body);
       const profile = await storage.createProfile(validated);
-
+      
       // Create default settings for the user
       await storage.createSettings({
         userId: validated.userId,
@@ -82,7 +76,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         motionPref: "default",
         notificationPrefs: {},
       });
-
+      
       res.json(profile);
     } catch (error) {
       console.error("Error creating profile:", error);
@@ -97,7 +91,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!userId) {
         return res.status(400).json({ error: "userId is required" });
       }
-
+      
       const settings = await storage.getSettings(userId);
       res.json(settings || null);
     } catch (error) {
@@ -112,7 +106,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!userId) {
         return res.status(400).json({ error: "userId is required" });
       }
-
+      
       const settings = await storage.updateSettings(userId, updates);
       res.json(settings);
     } catch (error) {
@@ -126,11 +120,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.query.userId as string;
       const limit = parseInt(req.query.limit as string) || 50;
-
+      
       if (!userId) {
         return res.status(400).json({ error: "userId is required" });
       }
-
+      
       const transactions = await storage.getTransactions(userId, limit);
       res.json(transactions);
     } catch (error) {
@@ -142,16 +136,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/transactions", async (req, res) => {
     try {
       const validated = insertTransactionSchema.parse(req.body);
-
+      
       // Auto-categorize if no category provided
       if (!validated.category) {
-        const { category } = categorizeTransaction(
-          validated.merchant,
-          validated.note || undefined,
-        );
+        const { category } = categorizeTransaction(validated.merchant, validated.note || undefined);
         validated.category = category;
       }
-
+      
       const transaction = await storage.createTransaction(validated);
       res.json(transaction);
     } catch (error) {
@@ -167,7 +158,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!userId) {
         return res.status(400).json({ error: "userId is required" });
       }
-
+      
       const tasks = await storage.getTasks(userId);
       res.json(tasks);
     } catch (error) {
@@ -191,11 +182,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       const { userId, ...updates } = req.body;
-
+      
       if (!userId) {
         return res.status(400).json({ error: "userId is required" });
       }
-
+      
       const task = await storage.updateTask(id, userId, updates);
       res.json(task);
     } catch (error) {
@@ -211,7 +202,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!userId) {
         return res.status(400).json({ error: "userId is required" });
       }
-
+      
       const contacts = await storage.getEmergencyContacts(userId);
       res.json(contacts);
     } catch (error) {
@@ -236,10 +227,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validated = insertPanicEventSchema.parse(req.body);
       const event = await storage.createPanicEvent(validated);
-
+      
       // Return emergency contacts
       const contacts = await storage.getEmergencyContacts(validated.userId);
-
+      
       res.json({ event, contacts });
     } catch (error) {
       console.error("Error logging panic event:", error);
@@ -251,34 +242,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/chat", async (req, res) => {
     try {
       const { userId, message, conversationHistory } = req.body;
-
+      
       if (!userId || !message) {
-        return res
-          .status(400)
-          .json({ error: "userId and message are required" });
+        return res.status(400).json({ error: "userId and message are required" });
       }
 
       if (!genAI) {
         return res.json({
-          response:
-            "I'm currently unavailable. The AI assistant requires a Gemini API key to be configured.",
-          fallback: true,
+          response: "I'm currently unavailable. The AI assistant requires a Gemini API key to be configured.",
+          fallback: true
         });
       }
 
       // Build safe context - only include aggregated, non-sensitive data
       const recentTransactions = await storage.getTransactions(userId, 5);
       const profile = await storage.getProfile(userId);
-
+      
       // Redact sensitive data - only use categories and general patterns
-      const categorySpending = recentTransactions.reduce(
-        (acc, t) => {
-          const cat = t.category || "Other";
-          acc[cat] = (acc[cat] || 0) + parseFloat(t.amount);
-          return acc;
-        },
-        {} as Record<string, number>,
-      );
+      const categorySpending = recentTransactions.reduce((acc, t) => {
+        const cat = t.category || "Other";
+        acc[cat] = (acc[cat] || 0) + parseFloat(t.amount);
+        return acc;
+      }, {} as Record<string, number>);
 
       const contextPrompt = `You are a helpful, calm financial assistant for FinGuide, a neurodivergent-friendly finance app.
 
@@ -302,31 +287,22 @@ User question: ${message}`;
       const text = response.text();
 
       // Simple stress detection - check for anxiety keywords
-      const stressKeywords = [
-        "anxious",
-        "worried",
-        "stressed",
-        "overwhelmed",
-        "panic",
-        "scared",
-        "help",
-      ];
-      const messageContainsStress = stressKeywords.some((keyword) =>
-        message.toLowerCase().includes(keyword),
+      const stressKeywords = ["anxious", "worried", "stressed", "overwhelmed", "panic", "scared", "help"];
+      const messageContainsStress = stressKeywords.some(keyword => 
+        message.toLowerCase().includes(keyword)
       );
 
-      res.json({
+      res.json({ 
         response: text,
         stressDetected: messageContainsStress,
-        fallback: false,
+        fallback: false
       });
     } catch (error) {
       console.error("Error in AI chat:", error);
       res.json({
-        response:
-          "I'm having trouble processing that right now. How about we focus on your recent spending patterns? Would you like to see a breakdown of your transactions?",
+        response: "I'm having trouble processing that right now. How about we focus on your recent spending patterns? Would you like to see a breakdown of your transactions?",
         fallback: true,
-        stressDetected: false,
+        stressDetected: false
       });
     }
   });
@@ -347,17 +323,17 @@ User question: ${message}`;
   app.get("/api/insights/:userId", async (req, res) => {
     try {
       const { userId } = req.params;
-
+      
       if (!userId) {
         return res.status(400).json({ error: "userId is required" });
       }
-
+      
       // Get user's transactions for analysis
       const transactions = await storage.getTransactions(userId, 100);
-
+      
       // Generate insights using ML service
       const insights = generateSpendingInsights(transactions);
-
+      
       res.json(insights);
     } catch (error) {
       console.error("Error generating insights:", error);
