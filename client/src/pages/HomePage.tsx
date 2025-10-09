@@ -35,6 +35,7 @@ export default function HomePage() {
   }, []);
 
   // Calculate financial summary
+  // ✅ Match FinancesPage logic
   const totalExpenses = transactions
     .filter((t) => parseFloat(t.amount) < 0)
     .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
@@ -43,10 +44,10 @@ export default function HomePage() {
     .filter((t) => parseFloat(t.amount) > 0)
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
+  const balance = totalIncome - totalExpenses;
+
   const monthlyIncome =
     totalIncome > 0 ? totalIncome : parseFloat(profile?.baselineIncome || "0");
-
-  const balance = monthlyIncome - totalExpenses;
 
   // Get current month's spending
   const currentDate = new Date();
