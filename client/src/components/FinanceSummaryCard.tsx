@@ -82,16 +82,40 @@ export function FinanceSummaryCard({
 
         {/* Bar Chart Visualization */}
         {chartData.length > 0 && (
-          <div className="h-[220px] pt-4">
+          <div className="h-[240px] pt-4">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="income" fill="#16a34a" name="Income" />
-                <Bar dataKey="expenses" fill="#dc2626" name="Expenses" />
+              <BarChart
+                data={chartData}
+                margin={{ top: 10, right: 10, left: 0, bottom: 20 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 12 }} tickMargin={8} />
+                <YAxis
+                  tick={{ fontSize: 12 }}
+                  tickFormatter={(val) => `$${val}`}
+                  domain={[0, "auto"]}
+                />
+                <Tooltip
+                  formatter={(value: number, name: string) => [
+                    `$${value.toLocaleString()}`,
+                    name === "income" ? "Income" : "Expenses",
+                  ]}
+                />
+                <Legend verticalAlign="top" height={36} />
+                <Bar
+                  dataKey="income"
+                  name="Income"
+                  fill="#16a34a"
+                  radius={[4, 4, 0, 0]}
+                  barSize={24}
+                />
+                <Bar
+                  dataKey="expenses"
+                  name="Expenses"
+                  fill="#dc2626"
+                  radius={[4, 4, 0, 0]}
+                  barSize={24}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
