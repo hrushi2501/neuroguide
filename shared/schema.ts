@@ -1,8 +1,6 @@
-import { sql } from "drizzle-orm";
 import {
   pgTable,
   text,
-  varchar,
   uuid,
   timestamp,
   numeric,
@@ -10,7 +8,7 @@ import {
   jsonb,
   pgEnum,
 } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Enums
@@ -59,7 +57,6 @@ export const profiles = pgTable("profiles", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
-
 export const insertProfileSchema = createInsertSchema(profiles).omit({
   id: true,
   createdAt: true,
@@ -81,7 +78,6 @@ export const settings = pgTable("settings", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
-
 export const insertSettingsSchema = createInsertSchema(settings).omit({
   id: true,
   createdAt: true,
@@ -103,19 +99,13 @@ export const transactions = pgTable("transactions", {
   note: text("note"),
   createdAt: timestamp("created_at").defaultNow(),
 });
-
 export const insertTransactionSchema = createInsertSchema(transactions)
-  .omit({
-    id: true,
-    createdAt: true,
-  })
-  .extend({
-    date: z.coerce.date(), // Accept string or Date and coerce to Date
-  });
+  .omit({ id: true, createdAt: true })
+  .extend({ date: z.coerce.date() });
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type Transaction = typeof transactions.$inferSelect;
 
-// Tasks table
+// MERGED: Tasks table with recurring task columns
 export const tasks = pgTable("tasks", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id").notNull(),
@@ -126,17 +116,12 @@ export const tasks = pgTable("tasks", {
   status: taskStatusEnum("status").default("todo"),
   reminderChannels: jsonb("reminder_channels"),
   createdAt: timestamp("created_at").defaultNow(),
-
-  // 🆕 New columns for recurring task support
+  // Columns from THEIR version
   isRecurring: boolean("is_recurring").default(false),
   daysOfWeek: text("days_of_week").array(),
 });
-
 export const insertTaskSchema = createInsertSchema(tasks)
-  .omit({
-    id: true,
-    createdAt: true,
-  })
+  .omit({ id: true, createdAt: true })
   .extend({
     dueDate: z.coerce.date().optional(),
     isRecurring: z.boolean().optional(),
@@ -156,26 +141,35 @@ export const emergencyContacts = pgTable("emergency_contacts", {
   methodPreference: text("method_preference"),
   createdAt: timestamp("created_at").defaultNow(),
 });
-
 export const insertEmergencyContactSchema = createInsertSchema(
   emergencyContacts,
-).omit({
-  id: true,
-  createdAt: true,
-});
+).omit({ id: true, createdAt: true });
 export type InsertEmergencyContact = z.infer<
   typeof insertEmergencyContactSchema
 >;
 export type EmergencyContact = typeof emergencyContacts.$inferSelect;
 
-// Community posts table
+// MERGED: Community tables from YOUR version
 export const communityPosts = pgTable("community_posts", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: text("user_id"),
   content: text("content").notNull(),
-  likesCount: numeric("likes_count").default("0"),
+  imageUrl: text("image_url"),
+  score: numeric("score").default("0"),
   commentsCount: numeric("comments_count").default("0"),
   moderatedFlag: boolean("moderated_flag").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const communityReplies = pgTable("community_replies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  postId: uuid("post_id")
+    .notNull()
+    .references(() => communityPosts.id, { onDelete: "cascade" }),
+  parentId: uuid("parent_id"),
+  userId: text("user_id"),
+  content: text("content").notNull(),
+  score: numeric("score").default("0"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -184,12 +178,38 @@ export const insertCommunityPostSchema = createInsertSchema(
 ).omit({
   id: true,
   createdAt: true,
-  likesCount: true,
+  score: true,
   commentsCount: true,
   moderatedFlag: true,
 });
 export type InsertCommunityPost = z.infer<typeof insertCommunityPostSchema>;
-export type CommunityPost = typeof communityPosts.$inferSelect;
+
+// MERGED: Front-end Friendly Types from YOUR version
+const selectCommunityPostSchema = createSelectSchema(communityPosts);
+const selectCommunityReplySchema = createSelectSchema(communityReplies);
+
+export type VoteStatus = "up" | "down" | null;
+
+const BaseReplySchema = selectCommunityReplySchema.extend({
+  score: z.string().transform(Number),
+  createdAt: z.coerce.date(),
+});
+type BaseReply = z.infer<typeof BaseReplySchema>;
+
+export type CommunityReply = BaseReply & {
+  replies: CommunityReply[];
+  voted: VoteStatus;
+};
+
+export const CommunityPostSchema = selectCommunityPostSchema.extend({
+  score: z.string().transform(Number),
+  commentsCount: z.string().transform(Number),
+  createdAt: z.coerce.date(),
+});
+export type CommunityPost = z.infer<typeof CommunityPostSchema> & {
+  replies: CommunityReply[];
+  voted: VoteStatus;
+};
 
 // Panic events table
 export const panicEvents = pgTable("panic_events", {
@@ -200,7 +220,6 @@ export const panicEvents = pgTable("panic_events", {
   resolved: boolean("resolved").default(false),
   notes: jsonb("notes"),
 });
-
 export const insertPanicEventSchema = createInsertSchema(panicEvents).omit({
   id: true,
   timestamp: true,
@@ -215,7 +234,6 @@ export const categories = pgTable("categories", {
   name: text("name").notNull().unique(),
   parentCategory: text("parent_category"),
 });
-
 export const insertCategorySchema = createInsertSchema(categories).omit({
   id: true,
 });
