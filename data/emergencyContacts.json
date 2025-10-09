@@ -18,35 +18,5 @@
     "email": "michael.chen@email.com",
     "methodPreference": "phone",
     "createdAt": "2025-10-08T23:00:53.209Z"
-  },
-  {
-    "id": "contact_1759964453209_0.8271813069039586",
-    "userId": "user_demo",
-    "name": "Dr. Emily Rodriguez",
-    "relation": "Therapist",
-    "phone": "+1-555-0103",
-    "email": "dr.rodriguez@clinic.com",
-    "methodPreference": "email",
-    "createdAt": "2025-10-08T23:00:53.209Z"
-  },
-  {
-    "id": "contact_1759998768876_0.3245746500550757",
-    "userId": "user_1759998767226",
-    "name": "ROHIT JANGID",
-    "relation": "THERAPIST",
-    "phone": "8890778102",
-    "email": null,
-    "methodPreference": null,
-    "createdAt": "2025-10-09T08:32:48.876Z"
-  },
-  {
-    "id": "contact_1759998771795_0.7200240702776637",
-    "userId": "user_1759998769840",
-    "name": "ROHIT JANGID",
-    "relation": "THERAPIST",
-    "phone": "8890778102",
-    "email": null,
-    "methodPreference": null,
-    "createdAt": "2025-10-09T08:32:51.795Z"
   }
 ]

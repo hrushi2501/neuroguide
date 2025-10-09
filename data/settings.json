@@ -142,5 +142,17 @@
     "notificationPrefs": {},
     "createdAt": "2025-10-09T08:32:51.481Z",
     "updatedAt": "2025-10-09T08:32:51.481Z"
+  },
+  {
+    "id": "settings_1760001475575",
+    "userId": "user_1760001475821",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T09:17:55.575Z",
+    "updatedAt": "2025-10-09T09:17:55.575Z"
   }
 ]

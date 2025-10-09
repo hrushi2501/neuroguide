@@ -163,5 +163,16 @@
     "recurrenceRule": null,
     "reminderChannels": null,
     "createdAt": "2025-10-09T08:32:53.646Z"
+  },
+  {
+    "id": "task_1760001477835_0.20874513383914572",
+    "userId": "user_1760001475821",
+    "title": "Review monthly budget",
+    "status": "todo",
+    "description": null,
+    "dueDate": null,
+    "recurrenceRule": null,
+    "reminderChannels": null,
+    "createdAt": "2025-10-09T09:17:57.835Z"
   }
 ]

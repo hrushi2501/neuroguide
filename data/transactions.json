@@ -4294,5 +4294,53 @@
     "tags": null,
     "note": null,
     "createdAt": "2025-10-09T08:32:53.271Z"
+  },
+  {
+    "id": "tx_1760001476083_0.9694004685583264",
+    "userId": "user_1760001475821",
+    "date": "2025-10-06T09:17:56.166Z",
+    "amount": "54123.00",
+    "currency": "USD",
+    "merchant": "Direct Deposit - Employer",
+    "category": "Income",
+    "tags": null,
+    "note": null,
+    "createdAt": "2025-10-09T09:17:56.083Z"
+  },
+  {
+    "id": "tx_1760001476479_0.3336986935964925",
+    "userId": "user_1760001475821",
+    "date": "2025-10-09T09:17:56.166Z",
+    "amount": "-87.50",
+    "currency": "USD",
+    "merchant": "Whole Foods",
+    "category": "Food",
+    "tags": null,
+    "note": null,
+    "createdAt": "2025-10-09T09:17:56.479Z"
+  },
+  {
+    "id": "tx_1760001476977_0.2400363163118695",
+    "userId": "user_1760001475821",
+    "date": "2025-10-08T09:17:56.166Z",
+    "amount": "-24.30",
+    "currency": "USD",
+    "merchant": "Uber",
+    "category": "Transport",
+    "tags": null,
+    "note": null,
+    "createdAt": "2025-10-09T09:17:56.977Z"
+  },
+  {
+    "id": "tx_1760001477451_0.7611491300056612",
+    "userId": "user_1760001475821",
+    "date": "2025-10-07T09:17:56.166Z",
+    "amount": "-15.99",
+    "currency": "USD",
+    "merchant": "Netflix",
+    "category": "Entertainment",
+    "tags": null,
+    "note": null,
+    "createdAt": "2025-10-09T09:17:57.451Z"
   }
 ]

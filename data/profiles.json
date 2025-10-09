@@ -152,5 +152,18 @@
     "dyslexiaFontOptIn": false,
     "createdAt": "2025-10-09T08:32:51.480Z",
     "updatedAt": "2025-10-09T08:32:51.480Z"
+  },
+  {
+    "id": "profile_1760001475573",
+    "userId": "user_1760001475821",
+    "username": "nh",
+    "baselineIncome": "54123",
+    "spendingPattern": "variable",
+    "surveyResult": {
+      "neurodivergentScreening": "anxiety"
+    },
+    "dyslexiaFontOptIn": false,
+    "createdAt": "2025-10-09T09:17:55.573Z",
+    "updatedAt": "2025-10-09T09:17:55.573Z"
   }
 ]
