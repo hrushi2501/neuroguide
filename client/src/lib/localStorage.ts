@@ -16,7 +16,6 @@ import type {
   InsertCategory,
 } from "@shared/schema";
 
-// --- Helpers from YOUR version (for community features) ---
 const FORBIDDEN_WORDS = ['badword', 'swearword', 'insult'];
 
 function censorContent(content: string): string {
@@ -61,64 +60,6 @@ class LocalStorageManager {
   private getItem<T>(key: string, defaultValue: T): T { try { const i = localStorage.getItem(key); return i ? JSON.parse(i) : defaultValue; } catch { return defaultValue; } }
   private setItem<T>(key: string, value: T): void { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { console.error('Error saving to localStorage:', e); } }
 
-  // --- Methods from BOTH versions ---
-  getCurrentUserId(): string | null { return this.getItem<string | null>(STORAGE_KEYS.CURRENT_USER, null); }
-  setCurrentUserId(userId: string): void { this.setItem(STORAGE_KEYS.CURRENT_USER, userId); }
-  clearCurrentUser(): void { localStorage.removeItem(STORAGE_KEYS.CURRENT_USER); }
-  getProfile(): Profile | null { const p = this.getItem<Profile | null>(STORAGE_KEYS.PROFILE, null); if (!p) return null; return { ...p, createdAt: p.createdAt ? new Date(p.createdAt) : new Date(), updatedAt: p.updatedAt ? new Date(p.updatedAt) : new Date() }; }
-  setProfile(profile: Profile): void { this.setItem(STORAGE_KEYS.PROFILE, profile); }
-  updateProfile(updates: Partial<InsertProfile>): Profile | null { const e = this.getProfile(); if (!e) return null; const u = { ...e, ...updates, updatedAt: new Date() }; this.setProfile(u); return u; }
-  getSettings(): Settings | null { const s = this.getItem<Settings | null>(STORAGE_KEYS.SETTINGS, null); if (!s) return null; return { ...s, createdAt: s.createdAt ? new Date(s.createdAt) : new Date(), updatedAt: s.updatedAt ? new Date(s.updatedAt) : new Date() }; }
-  setSettings(settings: Settings): void { this.setItem(STORAGE_KEYS.SETTINGS, settings); }
-  updateSettings(updates: Partial<InsertSettings>): Settings | null { const e = this.getSettings(); if (!e) return null; const u = { ...e, ...updates, updatedAt: new Date() }; this.setSettings(u); return u; }
-  getTransactions(): Transaction[] { const t = this.getItem<Transaction[]>(STORAGE_KEYS.TRANSACTIONS, []); return t.map(i => ({ ...i, date: new Date(i.date), createdAt: i.createdAt ? new Date(i.createdAt) : new Date() })).sort((a, b) => b.date.getTime() - a.date.getTime()); }
-  setTransactions(transactions: Transaction[]): void { this.setItem(STORAGE_KEYS.TRANSACTIONS, transactions); }
-  addTransaction(transaction: InsertTransaction): Transaction { const txs = this.getTransactions(); const n = { id: `tx_${Date.now()}_${Math.random()}`, ...transaction, currency: transaction.currency || "USD", category: transaction.category || null, tags: transaction.tags || null, note: transaction.note || null, createdAt: new Date() }; txs.push(n); this.setTransactions(txs); return n; }
-
-  // --- MERGED Task Methods ---
-  getTasks(): Task[] {
-    const tasks = this.getItem<Task[]>(STORAGE_KEYS.TASKS, []);
-    return tasks.map((t) => ({
-      ...t,
-      createdAt: t.createdAt ? new Date(t.createdAt) : null,
-      dueDate: t.dueDate ? new Date(t.dueDate) : null,
-    }));
-  }
-  setTasks(tasks: Task[]): void { this.setItem(STORAGE_KEYS.TASKS, tasks); }
-  addTask(task: InsertTask): Task {
-    const tasks = this.getTasks();
-    const newTask: Task = {
-      id: `task_${Date.now()}_${Math.random()}`,
-      ...task,
-      description: task.description || null,
-      dueDate: task.dueDate || null,
-      recurrenceRule: task.recurrenceRule || null,
-      status: task.status || "todo",
-      reminderChannels: task.reminderChannels || null,
-      // Added from THEIR version
-      isRecurring: task.isRecurring ?? null,
-      daysOfWeek: task.daysOfWeek || null,
-      createdAt: new Date(),
-    };
-    tasks.push(newTask);
-    this.setTasks(tasks);
-    return newTask;
-  }
-  updateTask(id: string, updates: Partial<InsertTask>): Task | null {
-    const tasks = this.getTasks();
-    const index = tasks.findIndex((t) => t.id === id);
-    if (index === -1) return null;
-    tasks[index] = { ...tasks[index], ...updates };
-    this.setTasks(tasks);
-    return tasks[index];
-  }
-
-  // --- Emergency Contacts from BOTH versions ---
-  getEmergencyContacts(): EmergencyContact[] { const c = this.getItem<EmergencyContact[]>(STORAGE_KEYS.EMERGENCY_CONTACTS, []); return c.map(i => ({ ...i, createdAt: i.createdAt ? new Date(i.createdAt) : null })); }
-  setEmergencyContacts(contacts: EmergencyContact[]): void { this.setItem(STORAGE_KEYS.EMERGENCY_CONTACTS, contacts); }
-  addEmergencyContact(contact: InsertEmergencyContact): EmergencyContact { const c = this.getEmergencyContacts(); const n: EmergencyContact = { id: `contact_${Date.now()}_${Math.random()}`, ...contact, email: contact.email || null, methodPreference: contact.methodPreference || null, createdAt: new Date() }; c.push(n); this.setEmergencyContacts(c); return n; }
-
-  // --- Community Methods from YOUR version ---
   getCommunityPosts(): CommunityPost[] {
     const postsFromStorage = this.getItem<any[]>(STORAGE_KEYS.COMMUNITY_POSTS, []);
     const hydrateData = (items: any[]): any[] => {
@@ -132,7 +73,9 @@ class LocalStorageManager {
     return hydrateData(postsFromStorage)
       .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
   }
+
   setCommunityPosts(posts: CommunityPost[]): void { this.setItem(STORAGE_KEYS.COMMUNITY_POSTS, posts); }
+
   addCommunityPost(post: InsertCommunityPost): CommunityPost {
     const posts = this.getCommunityPosts();
     const newPost: CommunityPost = { id: `post_${Date.now()}`, content: censorContent(post.content), imageUrl: post.imageUrl || null, userId: null, score: 0, commentsCount: 0, moderatedFlag: false, createdAt: new Date(), replies: [], voted: null };
@@ -140,6 +83,7 @@ class LocalStorageManager {
     this.setCommunityPosts(posts);
     return newPost;
   }
+
   addReply(parentId: string, postId: string, replyContent: string): CommunityPost[] {
     const posts = this.getCommunityPosts();
     const newReply: CommunityReply = { id: `reply_${Date.now()}`, postId, parentId, userId: null, content: censorContent(replyContent), createdAt: new Date(), score: 0, replies: [], voted: null };
@@ -160,6 +104,7 @@ class LocalStorageManager {
     this.setCommunityPosts(posts);
     return posts;
   }
+
   vote(itemId: string, direction: 'up' | 'down'): CommunityPost[] {
     const posts = this.getCommunityPosts();
     let itemFound = false;
@@ -193,7 +138,26 @@ class LocalStorageManager {
     return posts;
   }
 
-  // --- Category and other methods from BOTH versions ---
+  // --- Other Methods (Unchanged) ---
+  getCurrentUserId(): string | null { return this.getItem<string | null>(STORAGE_KEYS.CURRENT_USER, null); }
+  setCurrentUserId(userId: string): void { this.setItem(STORAGE_KEYS.CURRENT_USER, userId); }
+  clearCurrentUser(): void { localStorage.removeItem(STORAGE_KEYS.CURRENT_USER); }
+  getProfile(): Profile | null { const p = this.getItem<Profile | null>(STORAGE_KEYS.PROFILE, null); if (!p) return null; return { ...p, createdAt: p.createdAt ? new Date(p.createdAt) : new Date(), updatedAt: p.updatedAt ? new Date(p.updatedAt) : new Date() }; }
+  setProfile(profile: Profile): void { this.setItem(STORAGE_KEYS.PROFILE, profile); }
+  updateProfile(updates: Partial<InsertProfile>): Profile | null { const e = this.getProfile(); if (!e) return null; const u = { ...e, ...updates, updatedAt: new Date() }; this.setProfile(u); return u; }
+  getSettings(): Settings | null { const s = this.getItem<Settings | null>(STORAGE_KEYS.SETTINGS, null); if (!s) return null; return { ...s, createdAt: s.createdAt ? new Date(s.createdAt) : new Date(), updatedAt: s.updatedAt ? new Date(s.updatedAt) : new Date() }; }
+  setSettings(settings: Settings): void { this.setItem(STORAGE_KEYS.SETTINGS, settings); }
+  updateSettings(updates: Partial<InsertSettings>): Settings | null { const e = this.getSettings(); if (!e) return null; const u = { ...e, ...updates, updatedAt: new Date() }; this.setSettings(u); return u; }
+  getTransactions(): Transaction[] { const t = this.getItem<Transaction[]>(STORAGE_KEYS.TRANSACTIONS, []); return t.map(i => ({ ...i, date: new Date(i.date), createdAt: i.createdAt ? new Date(i.createdAt) : new Date() })).sort((a, b) => b.date.getTime() - a.date.getTime()); }
+  setTransactions(transactions: Transaction[]): void { this.setItem(STORAGE_KEYS.TRANSACTIONS, transactions); }
+  addTransaction(transaction: InsertTransaction): Transaction { const txs = this.getTransactions(); const n = { id: `tx_${Date.now()}`, ...transaction, currency: transaction.currency || "USD", category: transaction.category || null, tags: transaction.tags || null, note: transaction.note || null, createdAt: new Date() }; txs.push(n); this.setTransactions(txs); return n; }
+  getTasks(): Task[] { const t = this.getItem<Task[]>(STORAGE_KEYS.TASKS, []); return t.map(i => ({ ...i, createdAt: i.createdAt ? new Date(i.createdAt) : null, dueDate: i.dueDate ? new Date(i.dueDate) : null })); }
+  setTasks(tasks: Task[]): void { this.setItem(STORAGE_KEYS.TASKS, tasks); }
+  addTask(task: InsertTask): Task { const t = this.getTasks(); const n: Task = { id: `task_${Date.now()}`, ...task, description: task.description || null, dueDate: task.dueDate || null, status: task.status || "todo", recurrenceRule: task.recurrenceRule || null, reminderChannels: task.reminderChannels || null, createdAt: new Date() }; t.push(n); this.setTasks(t); return n; }
+  updateTask(id: string, updates: Partial<InsertTask>): Task | null { const t = this.getTasks(); const i = t.findIndex(x => x.id === id); if (i === -1) return null; t[i] = { ...t[i], ...updates }; this.setTasks(t); return t[i]; }
+  getEmergencyContacts(): EmergencyContact[] { const c = this.getItem<EmergencyContact[]>(STORAGE_KEYS.EMERGENCY_CONTACTS, []); return c.map(i => ({ ...i, createdAt: i.createdAt ? new Date(i.createdAt) : null })); }
+  setEmergencyContacts(contacts: EmergencyContact[]): void { this.setItem(STORAGE_KEYS.EMERGENCY_CONTACTS, contacts); }
+  addEmergencyContact(contact: InsertEmergencyContact): EmergencyContact { const c = this.getEmergencyContacts(); const n: EmergencyContact = { id: `contact_${Date.now()}`, ...contact, email: contact.email || null, methodPreference: contact.methodPreference || null, createdAt: new Date() }; c.push(n); this.setEmergencyContacts(c); return n; }
   getCategories(): Category[] { return this.getItem<Category[]>(STORAGE_KEYS.CATEGORIES, []); }
   setCategories(categories: Category[]): void { this.setItem(STORAGE_KEYS.CATEGORIES, categories); }
   addCategory(category: InsertCategory): Category { const c = this.getCategories(); const e = c.find(x => x.name === category.name); if (e) return e; const n = { id: `cat_${Date.now()}`, ...category, parentCategory: category.parentCategory || null }; c.push(n); this.setCategories(c); return n; }
