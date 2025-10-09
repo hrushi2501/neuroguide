@@ -27,7 +27,9 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
 
   // State for AI assistant
-  const [aiChat, setAiChat] = useState<{ message?: string; uiMode?: string }>({});
+  const [aiChat, setAiChat] = useState<{ message?: string; uiMode?: string }>(
+    {},
+  );
 
   // Load user profile and transactions
   useEffect(() => {
@@ -42,7 +44,9 @@ export default function HomePage() {
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
-        const res = await fetch("https://warr.app.n8n.cloud/webhook/latest-message"); // replace with your webhook URL
+        const res = await fetch(
+          "https://warr.app.n8n.cloud/webhook/latest-message",
+        ); // replace with your webhook URL
         const data = await res.json();
         if (data.message) {
           setAiChat({ message: data.message, uiMode: data.uiMode });
@@ -107,7 +111,8 @@ export default function HomePage() {
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex-1 space-y-3">
             <h1 className="text-3xl md:text-4xl font-bold flex items-center gap-3">
-              Welcome back, {username}! <Hand className="h-8 w-8 text-primary" />
+              Welcome back, {username}!{" "}
+              <Hand className="h-8 w-8 text-primary" />
             </h1>
             <p className="text-lg text-muted-foreground">
               Let's make today a calm and productive one.
@@ -127,20 +132,6 @@ export default function HomePage() {
           </div>
         </div>
       </div>
-
-      {/* 🤖 AI Assistant Message */}
-      {aiChat.message && (
-        <Card className="border-2 bg-primary/10 text-primary mb-6">
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">
-              NeuroFin Assistant 💬
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-base">{aiChat.message}</p>
-          </CardContent>
-        </Card>
-      )}
 
       {/* 💰 Quick Stats */}
       <div className="grid gap-6 md:grid-cols-3">
@@ -286,17 +277,23 @@ export default function HomePage() {
 
         <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
           <Bot className="h-8 w-8 text-primary mb-2" />
-          <CardTitle className="text-base font-semibold">AI-Powered Assistant</CardTitle>
+          <CardTitle className="text-base font-semibold">
+            AI-Powered Assistant
+          </CardTitle>
         </Card>
 
         <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
           <DollarSign className="h-8 w-8 text-primary mb-2" />
-          <CardTitle className="text-base font-semibold">Smart Financial Tracking</CardTitle>
+          <CardTitle className="text-base font-semibold">
+            Smart Financial Tracking
+          </CardTitle>
         </Card>
 
         <Card className="hover-elevate flex flex-col items-center justify-center py-6 text-center border-2 rounded-2xl bg-muted/20">
           <Heart className="h-8 w-8 text-primary mb-2" />
-          <CardTitle className="text-base font-semibold">Panic Mode Support</CardTitle>
+          <CardTitle className="text-base font-semibold">
+            Panic Mode Support
+          </CardTitle>
         </Card>
       </div>
     </div>
