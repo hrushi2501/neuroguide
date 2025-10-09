@@ -16,14 +16,14 @@ import type {
 } from "@shared/schema";
 
 const STORAGE_KEYS = {
-  PROFILE: 'finguide_profile',
-  SETTINGS: 'finguide_settings',
-  TRANSACTIONS: 'finguide_transactions',
-  TASKS: 'finguide_tasks',
-  EMERGENCY_CONTACTS: 'finguide_emergency_contacts',
-  COMMUNITY_POSTS: 'finguide_community_posts',
-  CATEGORIES: 'finguide_categories',
-  CURRENT_USER: 'finguide_current_user',
+  PROFILE: "finguide_profile",
+  SETTINGS: "finguide_settings",
+  TRANSACTIONS: "finguide_transactions",
+  TASKS: "finguide_tasks",
+  EMERGENCY_CONTACTS: "finguide_emergency_contacts",
+  COMMUNITY_POSTS: "finguide_community_posts",
+  CATEGORIES: "finguide_categories",
+  CURRENT_USER: "finguide_current_user",
 };
 
 class LocalStorageManager {
@@ -40,7 +40,7 @@ class LocalStorageManager {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (error) {
-      console.error('Error saving to localStorage:', error);
+      console.error("Error saving to localStorage:", error);
     }
   }
 
@@ -101,9 +101,16 @@ class LocalStorageManager {
   }
 
   getTransactions(): Transaction[] {
-    const transactions = this.getItem<Transaction[]>(STORAGE_KEYS.TRANSACTIONS, []);
+    const transactions = this.getItem<Transaction[]>(
+      STORAGE_KEYS.TRANSACTIONS,
+      [],
+    );
     return transactions
-      .map(t => ({ ...t, date: new Date(t.date), createdAt: t.createdAt ? new Date(t.createdAt) : new Date() }))
+      .map((t) => ({
+        ...t,
+        date: new Date(t.date),
+        createdAt: t.createdAt ? new Date(t.createdAt) : new Date(),
+      }))
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }
 
@@ -129,7 +136,7 @@ class LocalStorageManager {
 
   getTasks(): Task[] {
     const tasks = this.getItem<Task[]>(STORAGE_KEYS.TASKS, []);
-    return tasks.map(t => ({
+    return tasks.map((t) => ({
       ...t,
       createdAt: t.createdAt ? new Date(t.createdAt) : null,
       dueDate: t.dueDate ? new Date(t.dueDate) : null,
@@ -161,7 +168,7 @@ class LocalStorageManager {
 
   updateTask(id: string, updates: Partial<InsertTask>): Task | null {
     const tasks = this.getTasks();
-    const index = tasks.findIndex(t => t.id === id);
+    const index = tasks.findIndex((t) => t.id === id);
     if (index === -1) return null;
     tasks[index] = { ...tasks[index], ...updates };
     this.setTasks(tasks);
@@ -169,8 +176,11 @@ class LocalStorageManager {
   }
 
   getEmergencyContacts(): EmergencyContact[] {
-    const contacts = this.getItem<EmergencyContact[]>(STORAGE_KEYS.EMERGENCY_CONTACTS, []);
-    return contacts.map(c => ({
+    const contacts = this.getItem<EmergencyContact[]>(
+      STORAGE_KEYS.EMERGENCY_CONTACTS,
+      [],
+    );
+    return contacts.map((c) => ({
       ...c,
       createdAt: c.createdAt ? new Date(c.createdAt) : null,
     }));
@@ -195,13 +205,18 @@ class LocalStorageManager {
   }
 
   getCommunityPosts(): CommunityPost[] {
-    const posts = this.getItem<CommunityPost[]>(STORAGE_KEYS.COMMUNITY_POSTS, []);
+    const posts = this.getItem<CommunityPost[]>(
+      STORAGE_KEYS.COMMUNITY_POSTS,
+      [],
+    );
     return posts
-      .map(p => ({
+      .map((p) => ({
         ...p,
         createdAt: p.createdAt ? new Date(p.createdAt) : null,
       }))
-      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
+      .sort(
+        (a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0),
+      );
   }
 
   setCommunityPosts(posts: CommunityPost[]): void {
@@ -234,9 +249,9 @@ class LocalStorageManager {
 
   addCategory(category: InsertCategory): Category {
     const categories = this.getCategories();
-    const existing = categories.find(c => c.name === category.name);
+    const existing = categories.find((c) => c.name === category.name);
     if (existing) return existing;
-    
+
     const newCategory: Category = {
       id: `cat_${Date.now()}`,
       ...category,
@@ -248,7 +263,7 @@ class LocalStorageManager {
   }
 
   clearAllData(): void {
-    Object.values(STORAGE_KEYS).forEach(key => {
+    Object.values(STORAGE_KEYS).forEach((key) => {
       localStorage.removeItem(key);
     });
   }
@@ -259,3 +274,4 @@ class LocalStorageManager {
 }
 
 export const localStorageManager = new LocalStorageManager();
+

@@ -1,0 +1,51 @@
+/* ========= GLOBAL STYLES ========= */
+
+/* Tailwind base layers */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Base HTML setup */
+html,
+body {
+  @apply bg-background text-foreground transition-colors duration-300;
+  font-family: system-ui, sans-serif;
+}
+
+/* ========= ACCESSIBILITY MODES ========= */
+
+/* High Contrast Mode */
+html.high-contrast {
+  filter: contrast(1.3) brightness(1.05);
+}
+
+/* ========= ACCENT COLOR SUPPORT ========= */
+
+/* Default accent */
+:root {
+  --accent-color: var(--violet-500);
+}
+
+/* Allow Tailwind variants to use it */
+.text-accent {
+  color: var(--accent-color);
+}
+
+.bg-accent {
+  background-color: var(--accent-color);
+}
+
+/* ========= CALM MODE (optional placeholder) ========= */
+html.calm-mode {
+  background-color: #f3f4f6;
+  /* soft gray */
+  color: #374151;
+  /* muted text */
+  transition: background-color 0.5s ease, color 0.5s ease;
+}
+
+html.calm-mode .card,
+html.calm-mode .panel {
+  background-color: #ffffffaa;
+  box-shadow: none;
+}
