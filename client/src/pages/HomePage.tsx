@@ -58,10 +58,11 @@ export default function HomePage() {
       const txDate = new Date(t.date);
       return (
         txDate.getMonth() === currentMonth &&
-        txDate.getFullYear() === currentYear
+        txDate.getFullYear() === currentYear &&
+        parseFloat(t.amount) < 0 // ✅ only expenses
       );
     })
-    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+    .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0); // ✅ take absolute values
 
   const username = profile?.username || user?.username || "there";
 

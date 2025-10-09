@@ -81,7 +81,10 @@ export default function InsightsPage() {
 
   // Top 5 purchases
   const top5Purchases = [...transactions]
-    .sort((a, b) => parseFloat(b.amount) - parseFloat(a.amount))
+    .filter((t) => parseFloat(t.amount) < 0)
+    .sort(
+      (a, b) => Math.abs(parseFloat(b.amount)) - Math.abs(parseFloat(a.amount)),
+    )
     .slice(0, 5);
 
   // Calculate daily budget
@@ -246,7 +249,7 @@ export default function InsightsPage() {
                       </p>
                     </div>
                     <p className="font-bold text-lg">
-                      ${parseFloat(tx.amount).toFixed(2)}
+                      ${Math.abs(parseFloat(tx.amount)).toFixed(2)}
                     </p>
                   </div>
                 ))

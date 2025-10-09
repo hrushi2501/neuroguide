@@ -120,9 +120,10 @@ export default function FinancesPage() {
     .filter((t) => parseFloat(t.amount) < 0)
     .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
 
-  const monthlyIncome = parseFloat(
-    profile?.baselineIncome || totalIncome.toString() || "0",
-  );
+  const expectedIncome = parseFloat(profile?.baselineIncome || "0");
+  const actualIncome = totalIncome;
+  const monthlyIncome = Math.max(expectedIncome, actualIncome);
+
   const balance = monthlyIncome - totalExpenses;
 
   const forecastData = transactions.slice(0, 5).map((t) => ({
@@ -283,8 +284,9 @@ export default function FinancesPage() {
           balance={balance}
           income={monthlyIncome}
           expenses={totalExpenses}
-          trend="up"
+          trend={balance >= 0 ? "up" : "down"} // 👈 Dynamic trend
         />
+
         <BudgetForecast data={forecastData} />
         <TransactionList transactions={transactions as any} />
       </div>
