@@ -8,14 +8,20 @@ interface PanicButtonProps {
 export function PanicButton({ onClick }: PanicButtonProps) {
   return (
     <Button
-      size="icon"
-      variant="outline"
-      className="fixed bottom-6 left-6 rounded-full shadow-lg bg-purple-500/10 border-purple-400/30 text-purple-600 dark:text-purple-400 z-50"
+      variant="ghost"
+      size="sm"
       onClick={onClick}
+      className="
+        flex items-center gap-2 px-3 py-1.5 rounded-full 
+        bg-red-500/10 text-red-600 dark:text-red-400 
+        hover:bg-red-500/20 transition-all border border-red-400/30
+        font-medium shadow-sm hover:shadow-md
+      "
       data-testid="button-panic"
-      aria-label="Panic button - Get immediate help"
+      aria-label="Activate Panic Mode"
     >
-      <Heart className="h-6 w-6 fill-current" />
+      <Heart className="h-4 w-4 fill-current animate-pulse-slow" />
+      <span className="hidden sm:inline font-medium">Panic</span>
     </Button>
   );
 }
