@@ -43,9 +43,9 @@ export default function HomePage() {
     .filter((t) => parseFloat(t.amount) > 0)
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
-  const monthlyIncome = parseFloat(
-    profile?.baselineIncome || totalIncome.toString() || "0",
-  );
+  const monthlyIncome =
+    totalIncome > 0 ? totalIncome : parseFloat(profile?.baselineIncome || "0");
+
   const balance = monthlyIncome - totalExpenses;
 
   // Get current month's spending
