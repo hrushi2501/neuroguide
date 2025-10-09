@@ -1,5 +1,5 @@
 import { Switch, Route, Redirect } from "wouter";
-import { useEffect, useState, createContext, useContext } from "react";
+import { useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -16,17 +16,7 @@ import Onboarding from "@/pages/Onboarding";
 import Login from "@/pages/Login";
 import NotFound from "@/pages/not-found";
 import { initializeDemoData } from "@/lib/demoData";
-import "./CalmMode.css";
 
-/* 🌿 Calm Mode Context */
-const CalmModeContext = createContext({
-  isCalmMode: false,
-  toggleCalmMode: () => {},
-});
-
-export const useCalmMode = () => useContext(CalmModeContext);
-
-/* 🧭 Router Component */
 function Router() {
   const { user, isLoading } = useAuth();
 
@@ -68,27 +58,18 @@ function Router() {
   );
 }
 
-/* 🌿 Main App Component */
 function App() {
-  const [isCalmMode, setIsCalmMode] = useState(false);
-
   useEffect(() => {
     initializeDemoData();
   }, []);
-
-  const toggleCalmMode = () => setIsCalmMode((prev) => !prev);
 
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ThemeProvider>
           <TooltipProvider>
-            <CalmModeContext.Provider value={{ isCalmMode, toggleCalmMode }}>
-              <div className={`app ${isCalmMode ? "calm-mode" : ""}`}>
-                <Toaster />
-                <Router />
-              </div>
-            </CalmModeContext.Provider>
+            <Toaster />
+            <Router />
           </TooltipProvider>
         </ThemeProvider>
       </AuthProvider>
