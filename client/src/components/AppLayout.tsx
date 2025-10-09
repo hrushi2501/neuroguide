@@ -7,6 +7,7 @@ import { PanicButton } from "./PanicButton";
 import { PanicOverlay } from "./PanicOverlay";
 import { ChatbotWidget } from "./ChatbotWidget";
 import { CalmModePopup } from "./CalmModePopup";
+import { CalmModeToggle } from "./CalmModeToggle";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
@@ -58,23 +59,26 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Navigation Bar */}
       <nav className="border-b">
         <div className="container mx-auto px-6">
-          <div className="flex gap-2">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = location === item.path;
-              return (
-                <Link key={item.path} href={item.path}>
-                  <Button
-                    variant={isActive ? "default" : "ghost"}
-                    className="gap-2"
-                    data-testid={`nav-${item.label.toLowerCase()}`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {item.label}
-                  </Button>
-                </Link>
-              );
-            })}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex gap-2">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = location === item.path;
+                return (
+                  <Link key={item.path} href={item.path}>
+                    <Button
+                      variant={isActive ? "default" : "ghost"}
+                      className="gap-2"
+                      data-testid={`nav-${item.label.toLowerCase()}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {item.label}
+                    </Button>
+                  </Link>
+                );
+              })}
+            </div>
+            <CalmModeToggle />
           </div>
         </div>
       </nav>
