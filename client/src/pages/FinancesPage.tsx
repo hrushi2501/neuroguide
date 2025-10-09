@@ -157,7 +157,6 @@ export default function FinancesPage() {
     );
   }
 
-
   return (
     <div className="space-y-6">
       {/* Header */}
