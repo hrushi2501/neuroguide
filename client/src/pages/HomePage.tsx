@@ -40,32 +40,11 @@ export default function HomePage() {
     setIsLoading(false);
   }, []);
 
-  // Poll AI assistant from n8n webhook
+  // Note: n8n webhook polling disabled - should be implemented via backend proxy
+  // if this feature is needed in the future
   useEffect(() => {
-    const interval = setInterval(async () => {
-      try {
-        const res = await fetch(
-          "https://warr.app.n8n.cloud/webhook/latest-message",
-        ); // replace with your webhook URL
-        const data = await res.json();
-        if (data.message) {
-          setAiChat({ message: data.message, uiMode: data.uiMode });
-
-          // Change UI based on uiMode
-          if (data.uiMode === "happyMode") {
-            document.body.style.backgroundColor = "#DFF6E4";
-          } else if (data.uiMode === "calmMode") {
-            document.body.style.backgroundColor = "#F0F0F0";
-          } else if (data.uiMode === "simplifyMode") {
-            document.body.style.backgroundColor = "#FFF0F0";
-          }
-        }
-      } catch (err) {
-        console.error("Failed to fetch AI message:", err);
-      }
-    }, 2000); // poll every 2s
-
-    return () => clearInterval(interval);
+    // Placeholder for future AI assistant integration
+    return () => {};
   }, []);
 
   // Calculate totals
@@ -215,53 +194,38 @@ export default function HomePage() {
         </Card>
       </div>
 
-      {/* 🚀 Quick Access Section */}
       <div className="space-y-6">
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-primary" />
           <h2 className="text-2xl font-semibold">Quick Access</h2>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Button
-            size="lg"
-            className="bg-gradient-to-br from-primary to-primary/80 text-white rounded-2xl py-6 hover:scale-[1.02] transition-transform"
+            size="default"
+            className="flex flex-col items-center justify-center bg-gradient-to-br from-primary to-primary/80 text-white rounded-xl py-4 hover:scale-[1.02] transition-transform shadow-md"
             onClick={() => setLocation("/finances")}
           >
-            <DollarSign className="h-8 w-8 mb-2" />
-            <span className="font-semibold">Add Transaction</span>
+            <DollarSign className="h-6 w-6 mb-1" />
+            <span className="text-sm font-semibold">Add Transaction</span>
           </Button>
 
           <Button
-            size="lg"
-            className="bg-gradient-to-br from-chart-2 to-chart-2/80 text-white rounded-2xl py-6 hover:scale-[1.02] transition-transform"
+            size="default"
+            className="flex flex-col items-center justify-center bg-gradient-to-br from-chart-2 to-chart-2/80 text-white rounded-xl py-4 hover:scale-[1.02] transition-transform shadow-md"
             onClick={() => setLocation("/tasks")}
           >
-            <CheckSquare className="h-8 w-8 mb-2" />
-            <span className="font-semibold">Manage Tasks</span>
+            <CheckSquare className="h-6 w-6 mb-1" />
+            <span className="text-sm font-semibold">Manage Tasks</span>
           </Button>
 
           <Button
-            size="lg"
-            className="bg-gradient-to-br from-chart-4 to-chart-4/80 text-white rounded-2xl py-6 hover:scale-[1.02] transition-transform"
+            size="default"
+            className="flex flex-col items-center justify-center bg-gradient-to-br from-chart-4 to-chart-4/80 text-white rounded-xl py-4 hover:scale-[1.02] transition-transform shadow-md"
             onClick={() => setLocation("/insights")}
           >
-            <BarChart3 className="h-8 w-8 mb-2" />
-            <span className="font-semibold">View Insights</span>
-          </Button>
-
-          <Button
-            size="lg"
-            className="bg-gradient-to-br from-accent/70 to-accent/40 text-foreground rounded-2xl py-6 hover:scale-[1.02] transition-transform"
-            onClick={() => {
-              const chatButton = document.querySelector(
-                '[data-testid="button-chatbot"]',
-              );
-              if (chatButton) (chatButton as HTMLElement).click();
-            }}
-          >
-            <Bot className="h-8 w-8 mb-2" />
-            <span className="font-semibold">Chat with AI</span>
+            <BarChart3 className="h-6 w-6 mb-1" />
+            <span className="text-sm font-semibold">View Insights</span>
           </Button>
         </div>
       </div>

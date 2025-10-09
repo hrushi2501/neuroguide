@@ -1,70 +1,38 @@
-import { useState, useEffect, useRef } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useEffect } from "react";
+import { useAuth } from "@/lib/auth";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { MessageSquare, ThumbsUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { localStorageManager } from "../lib/localStorage";
+import { localStorageManager } from "@/lib/localStorage";
 import type { CommunityPost } from "@shared/schema";
-import { CommunityFeed } from "@/components/CommunityFeed";
-import { X, Image as ImageIcon } from "lucide-react";
-
-const toBase64 = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = (error) => reject(error);
-  });
 
 export default function CommunityPage() {
+  const { user } = useAuth();
   const { toast } = useToast();
-  const [newPostContent, setNewPostContent] = useState("");
-  const [postImage, setPostImage] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [newPost, setNewPost] = useState("");
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setPosts(localStorageManager.getCommunityPosts());
+    const postData = localStorageManager.getCommunityPosts();
+    setPosts(postData);
     setIsLoading(false);
   }, []);
 
-  const handleImageSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setPostImage(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
+  const handlePost = () => {
+    if (!newPost.trim()) return;
 
-  const handlePost = async () => {
-    if (!newPostContent.trim()) return;
-    localStorageManager.addCommunityPost({
-      content: newPostContent,
+    const newPostData = localStorageManager.addCommunityPost({
+      userId: user?.id || null,
+      content: newPost,
     });
-    setPosts(localStorageManager.getCommunityPosts());
-    setNewPostContent("");
-    setPostImage(null);
-    setImagePreview(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    toast({ title: "Post shared!" });
-  };
 
-  const handleVote = (itemId: string, direction: "up" | "down") => {
-    toast({ title: `${direction === "up" ? "Upvoted" : "Downvoted"}!` });
-  };
-
-  const handleAddReply = (
-    parentId: string,
-    postId: string,
-    content: string,
-  ) => {
-    toast({ title: "Reply feature coming soon!" });
+    setPosts([newPostData, ...localStorageManager.getCommunityPosts()]);
+    setNewPost("");
+    toast({ title: "Post shared with the community!" });
   };
 
   if (isLoading) {
@@ -74,57 +42,37 @@ export default function CommunityPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto py-8">
-      {/* Create Post Card */}
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold">Community Forum</h1>
+        <p className="text-muted-foreground">
+          Share tips, ask questions, and connect with others (anonymously)
+        </p>
+      </div>
+
+      {/* Create Post */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Create a New Post</CardTitle>
+          <p className="text-sm font-medium">Share your thoughts</p>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-3">
           <Textarea
-            placeholder="What's on your mind?"
-            value={newPostContent}
-            onChange={(e) => setNewPostContent(e.target.value)}
-            className="min-h-[120px] text-base"
+            placeholder="What's on your mind? Share financial tips, productivity hacks, or ask for advice..."
+            value={newPost}
+            onChange={(e) => setNewPost(e.target.value)}
+            className="min-h-[100px]"
+            data-testid="textarea-new-post"
           />
-          {imagePreview && (
-            <div className="relative">
-              <img
-                src={imagePreview}
-                alt="Selected preview"
-                className="rounded-lg max-h-60 w-auto border"
-              />
-              <Button
-                variant="destructive"
-                size="icon"
-                className="absolute top-2 right-2 h-7 w-7"
-                onClick={() => {
-                  setPostImage(null);
-                  setImagePreview(null);
-                  if (fileInputRef.current) fileInputRef.current.value = "";
-                }}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
           <div className="flex justify-between items-center">
+            <p className="text-xs text-muted-foreground">
+              Your posts are anonymous
+            </p>
             <Button
-              variant="outline"
-              size="sm"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={handlePost}
+              disabled={!newPost.trim()}
+              data-testid="button-create-post"
             >
-              <ImageIcon className="h-4 w-4 mr-2" /> Add Image
-            </Button>
-            <input
-              type="file"
-              ref={fileInputRef}
-              className="hidden"
-              accept="image/png, image/jpeg, image/gif"
-              onChange={handleImageSelect}
-            />
-            <Button onClick={handlePost} disabled={!newPostContent.trim()}>
-              Post Anonymously
+              Post
             </Button>
           </div>
         </CardContent>
@@ -134,18 +82,50 @@ export default function CommunityPage() {
       <div className="space-y-4">
         {posts.length === 0 ? (
           <Card>
-            <CardContent className="py-12 text-center text-muted-foreground">
-              Be the first to share your thoughts!
+            <CardContent className="py-8 text-center text-muted-foreground">
+              No posts yet. Be the first to share!
             </CardContent>
           </Card>
         ) : (
           posts.map((post) => (
-            <CommunityFeed
-              key={post.id}
-              post={post}
-              onVote={handleVote}
-              onAddReply={handleAddReply}
-            />
+            <Card key={post.id} data-testid={`post-${post.id}`}>
+              <CardContent className="pt-6">
+                <div className="flex gap-4">
+                  <Avatar>
+                    <AvatarFallback>
+                      {!post.userId
+                        ? "?"
+                        : post.userId[0]?.toUpperCase() || "U"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <p className="font-medium">
+                        {!post.userId
+                          ? "Anonymous"
+                          : `User ${post.userId.slice(0, 6)}`}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {post.createdAt
+                          ? new Date(post.createdAt).toLocaleDateString()
+                          : "Just now"}
+                      </p>
+                    </div>
+                    <p className="text-sm">{post.content}</p>
+                    <div className="flex gap-4 pt-2">
+                      <Button variant="ghost" size="sm" className="gap-2">
+                        <ThumbsUp className="h-4 w-4" />
+                        <span className="text-xs">{post.likesCount || 0}</span>
+                      </Button>
+                      <Button variant="ghost" size="sm" className="gap-2">
+                        <MessageSquare className="h-4 w-4" />
+                        <span className="text-xs">Reply</span>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           ))
         )}
       </div>

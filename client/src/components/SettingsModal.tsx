@@ -26,25 +26,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       : "violet",
   );
 
-  const accentColors = [
-    { name: "Violet", value: "violet" },
-    { name: "Blue", value: "blue" },
-    { name: "Green", value: "green" },
-    { name: "Rose", value: "rose" },
-    { name: "Amber", value: "amber" },
-  ];
-
-  const handleAccentChange = (value: string) => {
-    setAccent(value);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("accentColor", value);
-      document.documentElement.style.setProperty(
-        "--accent-color",
-        `var(--${value}-500)`,
-      );
-    }
-  };
-
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md rounded-2xl border shadow-lg bg-background/95 backdrop-blur">
@@ -85,25 +66,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 >
                   {size === "xl" ? "XL" : size}
                 </Button>
-              ))}
-            </div>
-          </section>
-
-          {/* 🦋 Accent Color */}
-          <section className="space-y-3">
-            <Label>Accent Color</Label>
-            <div className="flex gap-2 flex-wrap">
-              {accentColors.map((color) => (
-                <button
-                  key={color.value}
-                  onClick={() => handleAccentChange(color.value)}
-                  className={`w-8 h-8 rounded-full border-2 ${
-                    accent === color.value
-                      ? "border-primary"
-                      : "border-transparent"
-                  } bg-${color.value}-500`}
-                  aria-label={`Select ${color.name} accent`}
-                />
               ))}
             </div>
           </section>
