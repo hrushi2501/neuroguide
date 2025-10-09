@@ -3,7 +3,13 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { useAuth } from "@/lib/auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -15,9 +21,7 @@ export default function Onboarding() {
     baselineIncome: "",
     spendingPattern: "steady" as "steady" | "variable" | "gig",
     neurodivergentScreening: "none",
-    emergencyContacts: [
-      { name: "", relation: "", phone: "", email: "" }
-    ]
+    emergencyContacts: [{ name: "", relation: "", phone: "", email: "" }],
   });
   const { login } = useAuth();
   const [, setLocation] = useLocation();
@@ -26,17 +30,18 @@ export default function Onboarding() {
   const handleSubmit = async () => {
     try {
       const userId = `user_${Date.now()}`;
-      
+      const monthlyIncome = parseFloat(formData.baselineIncome || "3500");
+
       // Create profile
       await apiRequest("/api/profile", "POST", {
         userId,
         username: formData.username,
-        baselineIncome: formData.baselineIncome || "0",
+        baselineIncome: monthlyIncome.toString(),
         spendingPattern: formData.spendingPattern,
         surveyResult: {
-          neurodivergentScreening: formData.neurodivergentScreening
+          neurodivergentScreening: formData.neurodivergentScreening,
         },
-        dyslexiaFontOptIn: formData.neurodivergentScreening === "dyslexia"
+        dyslexiaFontOptIn: formData.neurodivergentScreening === "dyslexia",
       });
 
       // Create emergency contacts if provided
@@ -44,17 +49,44 @@ export default function Onboarding() {
         if (contact.name && contact.phone) {
           await apiRequest("/api/emergency-contacts", "POST", {
             userId,
-            ...contact
+            ...contact,
           });
         }
       }
 
-      // Add sample transactions for demo
-      const sampleTransactions = [
-        { merchant: "Whole Foods", amount: "87.50", category: "Food", date: new Date() },
-        { merchant: "Uber", amount: "24.30", category: "Transport", date: new Date(Date.now() - 86400000) },
-        { merchant: "Netflix", amount: "15.99", category: "Entertainment", date: new Date(Date.now() - 172800000) },
+      // ✅ Generate realistic transactions (income + expenses)
+      const incomeTx = [
+        {
+          merchant: "Direct Deposit - Employer",
+          amount: monthlyIncome.toFixed(2),
+          category: "Income",
+          date: new Date(Date.now() - 3 * 86400000),
+        },
       ];
+
+      const expenseTx = [
+        {
+          merchant: "Whole Foods",
+          amount: (-87.5).toFixed(2),
+          category: "Food",
+          date: new Date(),
+        },
+        {
+          merchant: "Uber",
+          amount: (-24.3).toFixed(2),
+          category: "Transport",
+          date: new Date(Date.now() - 86400000),
+        },
+        {
+          merchant: "Netflix",
+          amount: (-15.99).toFixed(2),
+          category: "Entertainment",
+          date: new Date(Date.now() - 172800000),
+        },
+      ];
+
+      // Merge and post all transactions
+      const sampleTransactions = [...incomeTx, ...expenseTx];
 
       for (const tx of sampleTransactions) {
         await apiRequest("/api/transactions", "POST", {
@@ -64,19 +96,26 @@ export default function Onboarding() {
         });
       }
 
-      // Add sample tasks
+      // Add sample task
       await apiRequest("/api/tasks", "POST", {
         userId,
         title: "Review monthly budget",
-        status: "todo"
+        status: "todo",
       });
 
       login(formData.username, userId);
-      toast({ title: "Welcome to FinGuide!", description: "Your account has been set up successfully." });
+      toast({
+        title: "Welcome to FinGuide!",
+        description: "Your account has been set up successfully.",
+      });
       setLocation("/home");
     } catch (error) {
       console.error("Onboarding error:", error);
-      toast({ title: "Error", description: "Failed to complete onboarding", variant: "destructive" });
+      toast({
+        title: "Error",
+        description: "Failed to complete onboarding",
+        variant: "destructive",
+      });
     }
   };
 
@@ -85,7 +124,9 @@ export default function Onboarding() {
       <Card className="w-full max-w-2xl">
         <CardHeader>
           <CardTitle>Welcome to FinGuide</CardTitle>
-          <CardDescription>Let's get you set up in a few quick steps</CardDescription>
+          <CardDescription>
+            Let's get you set up in a few quick steps
+          </CardDescription>
           <div className="mt-4 flex gap-2">
             {[1, 2, 3].map((s) => (
               <div
@@ -105,18 +146,24 @@ export default function Onboarding() {
                 <Input
                   id="username"
                   value={formData.username}
-                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, username: e.target.value })
+                  }
                   placeholder="Your name or nickname"
                   data-testid="input-username"
                 />
               </div>
               <div>
-                <Label htmlFor="income">Monthly baseline income (optional)</Label>
+                <Label htmlFor="income">
+                  Monthly baseline income (optional)
+                </Label>
                 <Input
                   id="income"
                   type="number"
                   value={formData.baselineIncome}
-                  onChange={(e) => setFormData({ ...formData, baselineIncome: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, baselineIncome: e.target.value })
+                  }
                   placeholder="e.g., 3500"
                   data-testid="input-income"
                 />
@@ -127,8 +174,14 @@ export default function Onboarding() {
                   {(["steady", "variable", "gig"] as const).map((pattern) => (
                     <Button
                       key={pattern}
-                      variant={formData.spendingPattern === pattern ? "default" : "outline"}
-                      onClick={() => setFormData({ ...formData, spendingPattern: pattern })}
+                      variant={
+                        formData.spendingPattern === pattern
+                          ? "default"
+                          : "outline"
+                      }
+                      onClick={() =>
+                        setFormData({ ...formData, spendingPattern: pattern })
+                      }
                       className="flex-1 capitalize"
                       data-testid={`button-pattern-${pattern}`}
                     >
@@ -151,8 +204,17 @@ export default function Onboarding() {
                   {["none", "ADHD", "dyslexia", "anxiety"].map((option) => (
                     <Button
                       key={option}
-                      variant={formData.neurodivergentScreening === option ? "default" : "outline"}
-                      onClick={() => setFormData({ ...formData, neurodivergentScreening: option })}
+                      variant={
+                        formData.neurodivergentScreening === option
+                          ? "default"
+                          : "outline"
+                      }
+                      onClick={() =>
+                        setFormData({
+                          ...formData,
+                          neurodivergentScreening: option,
+                        })
+                      }
                       className="capitalize"
                       data-testid={`button-screening-${option}`}
                     >
@@ -175,28 +237,49 @@ export default function Onboarding() {
               <div className="space-y-3">
                 <Input
                   value={formData.emergencyContacts[0].name}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    emergencyContacts: [{ ...formData.emergencyContacts[0], name: e.target.value }]
-                  })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      emergencyContacts: [
+                        {
+                          ...formData.emergencyContacts[0],
+                          name: e.target.value,
+                        },
+                      ],
+                    })
+                  }
                   placeholder="Name"
                   data-testid="input-contact-name"
                 />
                 <Input
                   value={formData.emergencyContacts[0].relation}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    emergencyContacts: [{ ...formData.emergencyContacts[0], relation: e.target.value }]
-                  })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      emergencyContacts: [
+                        {
+                          ...formData.emergencyContacts[0],
+                          relation: e.target.value,
+                        },
+                      ],
+                    })
+                  }
                   placeholder="Relation (e.g., Mom, Friend, Therapist)"
                   data-testid="input-contact-relation"
                 />
                 <Input
                   value={formData.emergencyContacts[0].phone}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    emergencyContacts: [{ ...formData.emergencyContacts[0], phone: e.target.value }]
-                  })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      emergencyContacts: [
+                        {
+                          ...formData.emergencyContacts[0],
+                          phone: e.target.value,
+                        },
+                      ],
+                    })
+                  }
                   placeholder="Phone number"
                   data-testid="input-contact-phone"
                 />

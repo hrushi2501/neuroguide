@@ -10,5 +10,101 @@
     "notificationPrefs": {},
     "createdAt": "2025-10-08T23:00:53.208Z",
     "updatedAt": "2025-10-08T23:00:53.208Z"
+  },
+  {
+    "id": "settings_1759979092087",
+    "userId": "user_1759979090082",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T03:04:52.087Z",
+    "updatedAt": "2025-10-09T03:04:52.087Z"
+  },
+  {
+    "id": "settings_1759979093046",
+    "userId": "user_1759979091160",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T03:04:53.046Z",
+    "updatedAt": "2025-10-09T03:04:53.046Z"
+  },
+  {
+    "id": "settings_1759979093466",
+    "userId": "user_1759979091454",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T03:04:53.466Z",
+    "updatedAt": "2025-10-09T03:04:53.466Z"
+  },
+  {
+    "id": "settings_1759979093514",
+    "userId": "user_1759979091623",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T03:04:53.514Z",
+    "updatedAt": "2025-10-09T03:04:53.514Z"
+  },
+  {
+    "id": "settings_1759979093665",
+    "userId": "user_1759979091770",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T03:04:53.665Z",
+    "updatedAt": "2025-10-09T03:04:53.665Z"
+  },
+  {
+    "id": "settings_1759979093960",
+    "userId": "user_1759979092064",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T03:04:53.960Z",
+    "updatedAt": "2025-10-09T03:04:53.960Z"
+  },
+  {
+    "id": "settings_1759979094385",
+    "userId": "user_1759979092208",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T03:04:54.385Z",
+    "updatedAt": "2025-10-09T03:04:54.385Z"
+  },
+  {
+    "id": "settings_1759979094546",
+    "userId": "user_1759979091922",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T03:04:54.546Z",
+    "updatedAt": "2025-10-09T03:04:54.546Z"
   }
 ]
