@@ -7,7 +7,13 @@ import { FinanceSummaryCard } from "@/components/FinanceSummaryCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { localStorageManager } from "@/lib/localStorage";
@@ -24,7 +30,7 @@ export default function FinancesPage() {
     merchant: "",
     amount: "",
     category: "Food",
-    date: new Date().toISOString().split('T')[0],
+    date: new Date().toISOString().split("T")[0],
     type: "expense" as "income" | "expense",
   });
 
@@ -38,32 +44,46 @@ export default function FinancesPage() {
 
   const handleAddTransaction = () => {
     if (!newTransaction.merchant || !newTransaction.amount) {
-      toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
+      toast({
+        title: "Error",
+        description: "Please fill in all fields",
+        variant: "destructive",
+      });
       return;
     }
 
     const amount = parseFloat(newTransaction.amount);
-    const signedAmount = newTransaction.type === "expense" 
-      ? (amount > 0 ? -amount : amount)
-      : Math.abs(amount);
+    const signedAmount =
+      newTransaction.type === "expense"
+        ? amount > 0
+          ? -amount
+          : amount
+        : Math.abs(amount);
 
-    localStorageManager.addTransaction({
+    const newTx: Transaction = {
       userId: user?.id || "demo",
       merchant: newTransaction.merchant,
       amount: signedAmount.toString(),
       category: newTransaction.category,
       date: new Date(newTransaction.date),
       currency: "USD",
-    });
+    };
 
-    setTransactions(localStorageManager.getTransactions());
+    // Persist
+    localStorageManager.addTransaction(newTx);
+
+    // ✅ Update state immediately
+    setTransactions((prev) => [newTx, ...prev]);
+
+    // Reset form
     setNewTransaction({
       merchant: "",
       amount: "",
       category: "Food",
-      date: new Date().toISOString().split('T')[0],
+      date: new Date().toISOString().split("T")[0],
       type: "expense",
     });
+
     setShowAddForm(false);
     toast({ title: "Transaction added successfully" });
   };
@@ -78,13 +98,15 @@ export default function FinancesPage() {
 
   // Prepare forecast data
   const forecastData = transactions.slice(0, 5).map((t, i) => ({
-    month: new Date(t.date).toLocaleDateString('en-US', { month: 'short' }),
+    month: new Date(t.date).toLocaleDateString("en-US", { month: "short" }),
     spending: parseFloat(t.amount),
     forecast: parseFloat(t.amount) * 1.1,
   }));
 
   if (isLoading) {
-    return <div className="flex items-center justify-center h-64">Loading...</div>;
+    return (
+      <div className="flex items-center justify-center h-64">Loading...</div>
+    );
   }
 
   return (
@@ -92,9 +114,14 @@ export default function FinancesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Finances</h1>
-          <p className="text-muted-foreground">Manage your budget, track transactions, and view financial summaries</p>
+          <p className="text-muted-foreground">
+            Manage your budget, track transactions, and view financial summaries
+          </p>
         </div>
-        <Button onClick={() => setShowAddForm(!showAddForm)} data-testid="button-toggle-add-transaction">
+        <Button
+          onClick={() => setShowAddForm(!showAddForm)}
+          data-testid="button-toggle-add-transaction"
+        >
           <Plus className="h-4 w-4 mr-2" />
           Add Transaction
         </Button>
@@ -111,9 +138,14 @@ export default function FinancesPage() {
                 <Label htmlFor="type">Type</Label>
                 <Select
                   value={newTransaction.type}
-                  onValueChange={(value: "income" | "expense") => setNewTransaction({ ...newTransaction, type: value })}
+                  onValueChange={(value: "income" | "expense") =>
+                    setNewTransaction({ ...newTransaction, type: value })
+                  }
                 >
-                  <SelectTrigger id="type" data-testid="select-transaction-type">
+                  <SelectTrigger
+                    id="type"
+                    data-testid="select-transaction-type"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -127,7 +159,12 @@ export default function FinancesPage() {
                 <Input
                   id="merchant"
                   value={newTransaction.merchant}
-                  onChange={(e) => setNewTransaction({ ...newTransaction, merchant: e.target.value })}
+                  onChange={(e) =>
+                    setNewTransaction({
+                      ...newTransaction,
+                      merchant: e.target.value,
+                    })
+                  }
                   placeholder="e.g., Starbucks"
                   data-testid="input-transaction-merchant"
                 />
@@ -139,7 +176,12 @@ export default function FinancesPage() {
                   type="number"
                   step="0.01"
                   value={newTransaction.amount}
-                  onChange={(e) => setNewTransaction({ ...newTransaction, amount: e.target.value })}
+                  onChange={(e) =>
+                    setNewTransaction({
+                      ...newTransaction,
+                      amount: e.target.value,
+                    })
+                  }
                   placeholder="0.00"
                   data-testid="input-transaction-amount"
                 />
@@ -148,9 +190,14 @@ export default function FinancesPage() {
                 <Label htmlFor="category">Category</Label>
                 <Select
                   value={newTransaction.category}
-                  onValueChange={(value) => setNewTransaction({ ...newTransaction, category: value })}
+                  onValueChange={(value) =>
+                    setNewTransaction({ ...newTransaction, category: value })
+                  }
                 >
-                  <SelectTrigger id="category" data-testid="select-transaction-category">
+                  <SelectTrigger
+                    id="category"
+                    data-testid="select-transaction-category"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -169,7 +216,12 @@ export default function FinancesPage() {
                   id="date"
                   type="date"
                   value={newTransaction.date}
-                  onChange={(e) => setNewTransaction({ ...newTransaction, date: e.target.value })}
+                  onChange={(e) =>
+                    setNewTransaction({
+                      ...newTransaction,
+                      date: e.target.value,
+                    })
+                  }
                   data-testid="input-transaction-date"
                 />
               </div>
@@ -195,9 +247,9 @@ export default function FinancesPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Finance Summary */}
-        <FinanceSummaryCard 
-          balance={balance} 
-          income={monthlyIncome} 
+        <FinanceSummaryCard
+          balance={balance}
+          income={monthlyIncome}
           expenses={totalExpenses}
           trend="up"
         />
