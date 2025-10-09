@@ -62,24 +62,20 @@ export default function InsightsPage() {
     }, 500);
   };
 
-  // Calculate category spending for pie chart
+  // Calculate spending by category for pie chart
   const categoryData = transactions.reduce(
     (acc, t) => {
       const category = t.category || "Other";
       const amount = Math.abs(parseFloat(t.amount));
       const existing = acc.find((item: any) => item.name === category);
-      if (existing) {
-        existing.value += amount;
-      } else {
-        acc.push({ name: category, value: amount });
-      }
-
+      if (existing) existing.value += amount;
+      else acc.push({ name: category, value: amount });
       return acc;
     },
     [] as Array<{ name: string; value: number }>,
   );
 
-  // Top 5 purchases
+  // Top 5 largest purchases (expenses)
   const top5Purchases = [...transactions]
     .filter((t) => parseFloat(t.amount) < 0)
     .sort(
@@ -87,40 +83,44 @@ export default function InsightsPage() {
     )
     .slice(0, 5);
 
-  // Calculate daily budget
+  // Monthly income and daily budget
   const monthlyIncome = parseFloat(profile?.baselineIncome || "0");
   const dailyBudget = monthlyIncome / 30;
 
-  // Generate heatmap data from transactions
+  // -------------------
+  // Generate heatmap data from real transactions
+  // -------------------
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth();
   const currentYear = currentDate.getFullYear();
+
+  // Build daily totals
+  const transactionsByDate: Record<string, number> = {};
+  transactions.forEach((t) => {
+    const txDate = new Date(t.date);
+    if (
+      txDate.getMonth() === currentMonth &&
+      txDate.getFullYear() === currentYear
+    ) {
+      const key = txDate.toISOString().split("T")[0];
+      const value = parseFloat(t.amount);
+      transactionsByDate[key] = (transactionsByDate[key] || 0) + value;
+    }
+  });
+
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-
   const heatmapDays = Array.from({ length: daysInMonth }, (_, i) => {
-    const dayNum = i + 1;
-    const dayDate = new Date(currentYear, currentMonth, dayNum);
-
-    // Calculate spending for this day
-    const daySpending = transactions
-      .filter((t) => {
-        const txDate = new Date(t.date);
-        return (
-          txDate.getDate() === dayNum &&
-          txDate.getMonth() === currentMonth &&
-          txDate.getFullYear() === currentYear
-        );
-      })
-      .reduce((sum, t) => sum + parseFloat(t.amount), 0);
-
+    const dateObj = new Date(currentYear, currentMonth, i + 1);
+    const key = dateObj.toISOString().split("T")[0];
+    const total = Math.abs(transactionsByDate[key] || 0);
     return {
-      date: dayNum,
-      amount: daySpending,
-      isOverBudget: daySpending > dailyBudget,
+      date: key,
+      amount: total,
+      isOverBudget: total > dailyBudget,
     };
   });
 
-  // Colors for pie chart
+  // Colors for Pie Chart
   const COLORS = [
     "#0088FE",
     "#00C49F",
@@ -130,6 +130,19 @@ export default function InsightsPage() {
     "#82ca9d",
   ];
 
+  // -------------------
+  // Forecast Calculation
+  // -------------------
+  const totalExpenses = transactions
+    .filter((t) => parseFloat(t.amount) < 0)
+    .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount)), 0);
+
+  const totalIncome = transactions
+    .filter((t) => parseFloat(t.amount) > 0)
+    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+
+  const forecastNextMonth = totalExpenses * 1.1; // add 10% buffer
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">Loading...</div>
@@ -138,6 +151,7 @@ export default function InsightsPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">Insights</h1>
@@ -146,6 +160,7 @@ export default function InsightsPage() {
           </p>
         </div>
 
+        {/* Reset Demo Data */}
         <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <AlertDialogTrigger asChild>
             <Button variant="outline" data-testid="button-reset-demo-data">
@@ -178,12 +193,12 @@ export default function InsightsPage() {
         </AlertDialog>
       </div>
 
-      {/* AI Insight Box - Prominently at top */}
+      {/* AI Insight Box */}
       <AIInsightBox />
 
-      {/* 2-Column Layout: Pie Chart + Top 5 Purchases */}
+      {/* 2-Column Layout: Pie Chart + Top Purchases */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Pie Chart by Category */}
+        {/* Spending by Category */}
         <Card className="hover-elevate">
           <CardHeader>
             <CardTitle>Spending by Category</CardTitle>
@@ -201,7 +216,6 @@ export default function InsightsPage() {
                       `${name} ${(percent * 100).toFixed(0)}%`
                     }
                     outerRadius={80}
-                    fill="#8884d8"
                     dataKey="value"
                   >
                     {categoryData.map((entry: any, index: number) => (
@@ -211,9 +225,7 @@ export default function InsightsPage() {
                       />
                     ))}
                   </Pie>
-                  <Tooltip
-                    formatter={(value: number) => `$${value.toFixed(2)}`}
-                  />
+                  <Tooltip formatter={(v: number) => `$${v.toFixed(2)}`} />
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
@@ -237,7 +249,7 @@ export default function InsightsPage() {
                   No transactions yet
                 </p>
               ) : (
-                top5Purchases.map((tx, index) => (
+                top5Purchases.map((tx) => (
                   <div
                     key={tx.id}
                     className="flex justify-between items-center p-3 rounded-lg bg-muted/50 hover-elevate"
@@ -258,47 +270,45 @@ export default function InsightsPage() {
           </CardContent>
         </Card>
       </div>
-
       {/* Full Width: Heatmap and Forecast */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 items-stretch">
         {/* Calendar Heatmap */}
-        <div className="flex justify-center lg:justify-start">
+        <Card className="hover-elevate w-full h-full flex flex-col justify-center">
           <SpendingHeatmap
             month={new Date(currentYear, currentMonth).toLocaleDateString(
               "en-US",
-              { month: "long", year: "numeric" },
+              {
+                month: "long",
+                year: "numeric",
+              },
             )}
             days={heatmapDays}
             dailyBudget={dailyBudget}
           />
-        </div>
+        </Card>
 
         {/* Budget Forecast */}
-        <Card className="hover-elevate">
+        <Card className="hover-elevate flex flex-col justify-center w-full h-full">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-chart-2" />
               Budget Forecast (Next Month)
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="text-center py-8">
-              <p className="text-sm text-muted-foreground mb-4">
-                Based on current spending patterns:
-              </p>
-              <p className="text-4xl font-bold text-primary mb-2">
-                $
-                {(
-                  transactions.reduce(
-                    (sum, t) => sum + parseFloat(t.amount),
-                    0,
-                  ) * 1.1
-                ).toFixed(2)}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Estimated next month (10% buffer)
-              </p>
-            </div>
+          <CardContent className="py-8 text-center">
+            <p className="text-sm text-muted-foreground mb-4">
+              Based on current spending patterns:
+            </p>
+            <p className="text-4xl font-bold text-primary mb-2">
+              $
+              {(
+                transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0) *
+                1.1
+              ).toFixed(2)}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Estimated next month (10% buffer)
+            </p>
           </CardContent>
         </Card>
       </div>

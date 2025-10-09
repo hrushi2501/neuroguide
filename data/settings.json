@@ -106,5 +106,41 @@
     "notificationPrefs": {},
     "createdAt": "2025-10-09T03:04:54.546Z",
     "updatedAt": "2025-10-09T03:04:54.546Z"
+  },
+  {
+    "id": "settings_1759998358024",
+    "userId": "user_1759998357631",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T08:25:58.024Z",
+    "updatedAt": "2025-10-09T08:25:58.024Z"
+  },
+  {
+    "id": "settings_1759998768551",
+    "userId": "user_1759998767226",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T08:32:48.551Z",
+    "updatedAt": "2025-10-09T08:32:48.551Z"
+  },
+  {
+    "id": "settings_1759998771481",
+    "userId": "user_1759998769840",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-09T08:32:51.481Z",
+    "updatedAt": "2025-10-09T08:32:51.481Z"
   }
 ]

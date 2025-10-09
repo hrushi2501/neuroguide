@@ -1,16 +1,51 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, uuid, timestamp, numeric, boolean, jsonb, pgEnum } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  varchar,
+  uuid,
+  timestamp,
+  numeric,
+  boolean,
+  jsonb,
+  pgEnum,
+} from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 // Enums
-export const spendingPatternEnum = pgEnum("spending_pattern", ["steady", "variable", "gig"]);
-export const taskStatusEnum = pgEnum("task_status", ["todo", "done", "snoozed"]);
-export const fontSizeEnum = pgEnum("font_size", ["small", "medium", "large", "xl"]);
-export const fontStyleEnum = pgEnum("font_style", ["normal", "larger", "dyslexic"]);
-export const densityEnum = pgEnum("density", ["compact", "comfortable", "spacious"]);
+export const spendingPatternEnum = pgEnum("spending_pattern", [
+  "steady",
+  "variable",
+  "gig",
+]);
+export const taskStatusEnum = pgEnum("task_status", [
+  "todo",
+  "done",
+  "snoozed",
+]);
+export const fontSizeEnum = pgEnum("font_size", [
+  "small",
+  "medium",
+  "large",
+  "xl",
+]);
+export const fontStyleEnum = pgEnum("font_style", [
+  "normal",
+  "larger",
+  "dyslexic",
+]);
+export const densityEnum = pgEnum("density", [
+  "compact",
+  "comfortable",
+  "spacious",
+]);
 export const themeEnum = pgEnum("theme", ["light", "dark", "system"]);
-export const motionPrefEnum = pgEnum("motion_pref", ["reduce", "default", "off"]);
+export const motionPrefEnum = pgEnum("motion_pref", [
+  "reduce",
+  "default",
+  "off",
+]);
 
 // Profiles table
 export const profiles = pgTable("profiles", {
@@ -69,12 +104,14 @@ export const transactions = pgTable("transactions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertTransactionSchema = createInsertSchema(transactions).omit({
-  id: true,
-  createdAt: true,
-}).extend({
-  date: z.coerce.date(), // Accept string or Date and coerce to Date
-});
+export const insertTransactionSchema = createInsertSchema(transactions)
+  .omit({
+    id: true,
+    createdAt: true,
+  })
+  .extend({
+    date: z.coerce.date(), // Accept string or Date and coerce to Date
+  });
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type Transaction = typeof transactions.$inferSelect;
 
@@ -89,14 +126,22 @@ export const tasks = pgTable("tasks", {
   status: taskStatusEnum("status").default("todo"),
   reminderChannels: jsonb("reminder_channels"),
   createdAt: timestamp("created_at").defaultNow(),
+
+  // 🆕 New columns for recurring task support
+  isRecurring: boolean("is_recurring").default(false),
+  daysOfWeek: text("days_of_week").array(),
 });
 
-export const insertTaskSchema = createInsertSchema(tasks).omit({
-  id: true,
-  createdAt: true,
-}).extend({
-  dueDate: z.coerce.date().optional(), // Accept string or Date and coerce to Date
-});
+export const insertTaskSchema = createInsertSchema(tasks)
+  .omit({
+    id: true,
+    createdAt: true,
+  })
+  .extend({
+    dueDate: z.coerce.date().optional(),
+    isRecurring: z.boolean().optional(),
+    daysOfWeek: z.array(z.string()).optional(),
+  });
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type Task = typeof tasks.$inferSelect;
 
@@ -112,11 +157,15 @@ export const emergencyContacts = pgTable("emergency_contacts", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertEmergencyContactSchema = createInsertSchema(emergencyContacts).omit({
+export const insertEmergencyContactSchema = createInsertSchema(
+  emergencyContacts,
+).omit({
   id: true,
   createdAt: true,
 });
-export type InsertEmergencyContact = z.infer<typeof insertEmergencyContactSchema>;
+export type InsertEmergencyContact = z.infer<
+  typeof insertEmergencyContactSchema
+>;
 export type EmergencyContact = typeof emergencyContacts.$inferSelect;
 
 // Community posts table
@@ -130,7 +179,9 @@ export const communityPosts = pgTable("community_posts", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertCommunityPostSchema = createInsertSchema(communityPosts).omit({
+export const insertCommunityPostSchema = createInsertSchema(
+  communityPosts,
+).omit({
   id: true,
   createdAt: true,
   likesCount: true,

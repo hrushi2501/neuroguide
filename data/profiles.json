@@ -113,5 +113,44 @@
     "dyslexiaFontOptIn": false,
     "createdAt": "2025-10-09T03:04:54.546Z",
     "updatedAt": "2025-10-09T03:04:54.546Z"
+  },
+  {
+    "id": "profile_1759998358021",
+    "userId": "user_1759998357631",
+    "username": "ERTYUH",
+    "baselineIncome": "456789",
+    "spendingPattern": "variable",
+    "surveyResult": {
+      "neurodivergentScreening": "anxiety"
+    },
+    "dyslexiaFontOptIn": false,
+    "createdAt": "2025-10-09T08:25:58.021Z",
+    "updatedAt": "2025-10-09T08:25:58.021Z"
+  },
+  {
+    "id": "profile_1759998768550",
+    "userId": "user_1759998767226",
+    "username": "SIMON RILEY",
+    "baselineIncome": "25000000",
+    "spendingPattern": "variable",
+    "surveyResult": {
+      "neurodivergentScreening": "anxiety"
+    },
+    "dyslexiaFontOptIn": false,
+    "createdAt": "2025-10-09T08:32:48.550Z",
+    "updatedAt": "2025-10-09T08:32:48.550Z"
+  },
+  {
+    "id": "profile_1759998771480",
+    "userId": "user_1759998769840",
+    "username": "SIMON RILEY",
+    "baselineIncome": "25000000",
+    "spendingPattern": "variable",
+    "surveyResult": {
+      "neurodivergentScreening": "anxiety"
+    },
+    "dyslexiaFontOptIn": false,
+    "createdAt": "2025-10-09T08:32:51.480Z",
+    "updatedAt": "2025-10-09T08:32:51.480Z"
   }
 ]

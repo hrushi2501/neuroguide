@@ -130,5 +130,38 @@
     "recurrenceRule": null,
     "reminderChannels": null,
     "createdAt": "2025-10-09T03:04:56.170Z"
+  },
+  {
+    "id": "task_1759998360072_0.18330638618949702",
+    "userId": "user_1759998357631",
+    "title": "Review monthly budget",
+    "status": "todo",
+    "description": null,
+    "dueDate": null,
+    "recurrenceRule": null,
+    "reminderChannels": null,
+    "createdAt": "2025-10-09T08:26:00.072Z"
+  },
+  {
+    "id": "task_1759998770781_0.8064528232366397",
+    "userId": "user_1759998767226",
+    "title": "Review monthly budget",
+    "status": "todo",
+    "description": null,
+    "dueDate": null,
+    "recurrenceRule": null,
+    "reminderChannels": null,
+    "createdAt": "2025-10-09T08:32:50.781Z"
+  },
+  {
+    "id": "task_1759998773646_0.022032394538238353",
+    "userId": "user_1759998769840",
+    "title": "Review monthly budget",
+    "status": "todo",
+    "description": null,
+    "dueDate": null,
+    "recurrenceRule": null,
+    "reminderChannels": null,
+    "createdAt": "2025-10-09T08:32:53.646Z"
   }
 ]
