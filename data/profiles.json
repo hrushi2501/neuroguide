@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "id": "profile_1760059968523",
+    "userId": "user_1760059968523_76tpdp",
+    "username": "john",
+    "email": "john@example.com",
+    "passwordHash": "$2b$12$Y3D0Rq3BZQ53i8mphpQfBugN4L2Hf/5c9tlcmJfRjrtXs3/PSADgC",
+    "baselineIncome": "6000",
+    "currentBalance": "2000",
+    "spendingPattern": "steady",
+    "surveyResult": {},
+    "dyslexiaFontOptIn": false,
+    "createdAt": "2025-10-10T01:32:48.523Z",
+    "updatedAt": "2025-10-10T01:32:48.523Z"
+  }
+]

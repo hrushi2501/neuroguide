@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "id": "settings_1760059968525",
+    "userId": "user_1760059968523_76tpdp",
+    "fontSize": "medium",
+    "fontStyle": "normal",
+    "density": "comfortable",
+    "theme": "light",
+    "motionPref": "default",
+    "notificationPrefs": {},
+    "createdAt": "2025-10-10T01:32:48.525Z",
+    "updatedAt": "2025-10-10T01:32:48.525Z"
+  }
+]
