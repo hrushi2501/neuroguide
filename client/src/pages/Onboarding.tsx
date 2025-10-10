@@ -16,6 +16,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Info } from "lucide-react";
 import { z } from "zod";
+import { localStorageManager } from "@/lib/localStorage";
 
 /* ----------------- survey schema & adaptive calculator ----------------- */
 const surveyQuestions = [
@@ -275,16 +276,25 @@ export default function Onboarding() {
       });
 
       const userId = signupResponse.user.userId;
+      const userProfile = signupResponse.user;
+
+      // Store profile data in localStorage
+      localStorageManager.setProfile(userProfile);
 
       // Create emergency contacts
+      const createdContacts = [];
       for (const contact of formData.emergencyContacts) {
         if (contact.name && contact.phone) {
-          await apiRequest("/api/emergency-contacts", "POST", {
+          const createdContact = await apiRequest("/api/emergency-contacts", "POST", {
             userId,
             ...contact,
           });
+          createdContacts.push(createdContact);
         }
       }
+
+      // Always store emergency contacts (even if empty) to prevent data leakage from previous sessions
+      localStorageManager.setEmergencyContacts(createdContacts);
 
       // Login the user
       login(formData.username, userId, formData.email);

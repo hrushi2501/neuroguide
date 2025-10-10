@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
+import { localStorageManager } from "@/lib/localStorage";
 
 export default function Login() {
   const [emailOrUsername, setEmailOrUsername] = useState("");
@@ -46,6 +47,25 @@ export default function Login() {
       });
 
       const user = response.user;
+
+      // Store profile data in localStorage
+      localStorageManager.setProfile(user);
+
+      // Fetch and store emergency contacts (always store, even if empty, to prevent data leakage)
+      try {
+        const contactsResponse = await fetch(`/api/emergency-contacts/${user.userId}`);
+        if (contactsResponse.ok) {
+          const contacts = await contactsResponse.json();
+          localStorageManager.setEmergencyContacts(contacts || []);
+        } else {
+          // Clear contacts if fetch fails
+          localStorageManager.setEmergencyContacts([]);
+        }
+      } catch (e) {
+        console.error("Failed to fetch emergency contacts:", e);
+        // Clear contacts on error to prevent showing stale data
+        localStorageManager.setEmergencyContacts([]);
+      }
 
       // Login succeeded - update auth context
       login(user.username, user.userId, user.email);
