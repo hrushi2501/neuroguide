@@ -163,9 +163,9 @@ export const signupSchema = insertProfileSchema.omit({ userId: true }).extend({
 
 export type SignupData = z.infer<typeof signupSchema>;
 
-// Login schema
+// Login schema - supports both email and username
 export const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  emailOrUsername: z.string().min(1, "Email or username is required"),
   password: z.string().min(1, "Password is required"),
 });
 

@@ -16,88 +16,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 
-/**
- * Helpers: PBKDF2 password hashing and verification using Web Crypto API.
- * - We derive a 256-bit key from password + salt with PBKDF2 + SHA-256.
- * - store/send Base64(salt) and Base64(derivedKey).
- */
-
-async function generateSalt(length = 16): Promise<Uint8Array> {
-  const salt = window.crypto.getRandomValues(new Uint8Array(length));
-  return salt;
-}
-
-function toBase64(bytes: ArrayBuffer | Uint8Array) {
-  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  let binary = "";
-  for (let i = 0; i < u8.byteLength; i++) {
-    binary += String.fromCharCode(u8[i]);
-  }
-  return btoa(binary);
-}
-
-function fromBase64(b64: string) {
-  const binary = atob(b64);
-  const len = binary.length;
-  const u8 = new Uint8Array(len);
-  for (let i = 0; i < len; i++) u8[i] = binary.charCodeAt(i);
-  return u8;
-}
-
-async function deriveKey(
-  password: string,
-  salt: Uint8Array,
-  iterations = 120000,
-) {
-  const enc = new TextEncoder();
-  const keyMaterial = await window.crypto.subtle.importKey(
-    "raw",
-    enc.encode(password),
-    { name: "PBKDF2" },
-    false,
-    ["deriveBits", "deriveKey"],
-  );
-
-  const derivedBits = await window.crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      salt,
-      iterations,
-      hash: "SHA-256",
-    },
-    keyMaterial,
-    256,
-  ); // 256 bits
-
-  return new Uint8Array(derivedBits);
-}
-
-async function hashPassword(password: string) {
-  const salt = await generateSalt(16);
-  const derived = await deriveKey(password, salt);
-  return {
-    salt: toBase64(salt),
-    hash: toBase64(derived),
-    iterations: 120000,
-    algo: "PBKDF2-SHA256",
-  };
-}
-
-async function verifyPassword(
-  password: string,
-  storedHashB64: string,
-  storedSaltB64: string,
-  iterations = 120000,
-) {
-  const salt = fromBase64(storedSaltB64);
-  const derived = await deriveKey(password, salt, iterations);
-  const derivedB64 = toBase64(derived);
-  return derivedB64 === storedHashB64;
-}
-
-// Login component
 export default function Login() {
-  const [username, setUsername] = useState("");
+  const [emailOrUsername, setEmailOrUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
@@ -107,10 +27,10 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!username.trim() || !password) {
+    if (!emailOrUsername.trim() || !password) {
       toast({
         title: "Error",
-        description: "Please enter username and password",
+        description: "Please enter your email/username and password",
         variant: "destructive",
       });
       return;
@@ -119,61 +39,30 @@ export default function Login() {
     setIsLoading(true);
 
     try {
-      // fetch profile by username (server should return stored password hash + salt)
-      const response = await fetch(
-        `/api/profile/by-username?username=${encodeURIComponent(username)}`,
-      );
-      if (!response.ok) {
-        if (response.status === 404) {
-          toast({
-            title: "User not found",
-            description:
-              "No account found with this username. Please sign up first.",
-            variant: "destructive",
-          });
-          return;
-        }
-        throw new Error("Failed to fetch profile");
-      }
+      // Try to login with the backend API
+      const response = await apiRequest("/api/auth/login", "POST", {
+        emailOrUsername: emailOrUsername.trim(),
+        password,
+      });
 
-      const profile = await response.json();
+      const user = response.user;
 
-      // expect profile to include passwordHash and passwordSalt (both base64) if server stores credentials
-      const { passwordHash, passwordSalt, userId } = profile;
-
-      if (!passwordHash || !passwordSalt) {
-        // Fallback: if server doesn't keep password, fail securely
-        toast({
-          title: "Error",
-          description:
-            "This account cannot be logged in with password (server configuration).",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      const ok = await verifyPassword(password, passwordHash, passwordSalt);
-      if (!ok) {
-        toast({
-          title: "Invalid credentials",
-          description: "Username or password is incorrect.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Login succeeded
-      login(profile.username, userId || profile.userId, profile.email);
+      // Login succeeded - update auth context
+      login(user.username, user.userId, user.email);
+      
       toast({
         title: "Welcome back!",
-        description: `Logged in as ${profile.username}`,
+        description: `Logged in as ${user.username}`,
       });
+      
       setLocation("/home");
-    } catch (error) {
+    } catch (error: any) {
       console.error("Login error:", error);
+      
+      // Always show generic error message to prevent user enumeration
       toast({
-        title: "Error",
-        description: "Failed to login. Please try again.",
+        title: "Login Failed",
+        description: "Invalid email/username or password. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -198,13 +87,13 @@ export default function Login() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="emailOrUsername">Email or Username</Label>
               <Input
-                id="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter your username"
-                data-testid="input-login-username"
+                id="emailOrUsername"
+                value={emailOrUsername}
+                onChange={(e) => setEmailOrUsername(e.target.value)}
+                placeholder="Enter your email or username"
+                data-testid="input-login-email"
                 disabled={isLoading}
               />
             </div>

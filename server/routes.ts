@@ -88,16 +88,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validated = loginSchema.parse(req.body);
 
-      // Find user by email
-      const profile = await storage.getProfileByEmail(validated.email);
+      // Try to find user by email or username
+      let profile = await storage.getProfileByEmail(validated.emailOrUsername);
+      
+      // If not found by email, try username
       if (!profile) {
-        return res.status(401).json({ error: "Invalid email or password" });
+        profile = await storage.getProfileByUsername(validated.emailOrUsername);
+      }
+
+      if (!profile) {
+        return res.status(401).json({ error: "Invalid email/username or password" });
       }
 
       // Verify password
       const isValid = await verifyPassword(validated.password, profile.passwordHash);
       if (!isValid) {
-        return res.status(401).json({ error: "Invalid email or password" });
+        return res.status(401).json({ error: "Invalid email/username or password" });
       }
 
       // Return profile without password hash
