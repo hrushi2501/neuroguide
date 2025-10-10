@@ -1,23 +1,17 @@
-import { Moon, Sun, Settings, LogOut } from "lucide-react";
+import { Moon, Sun, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/lib/theme-provider";
 import { useState } from "react";
 import { SettingsModal } from "@/components/SettingsModal";
+import { ProfileMenu } from "@/components/ProfileMenu";
 import { useAuth } from "@/lib/auth";
-import { useLocation } from "wouter";
 
 export function Header() {
   const { theme, setTheme } = useTheme();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const { logout, user } = useAuth();
-  const [, setLocation] = useLocation();
+  const { user } = useAuth();
 
   const toggleTheme = () => setTheme(theme === "light" ? "dark" : "light");
-
-  const handleLogout = () => {
-    logout();
-    setLocation("/login");
-  };
 
   return (
     <>
@@ -80,17 +74,8 @@ export function Header() {
             <Settings className="h-5 w-5 text-muted-foreground" />
           </Button>
 
-          {/* LOGOUT */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleLogout}
-            aria-label="Logout"
-            className="hover:bg-destructive/10 rounded-full transition-colors"
-            data-testid="button-logout"
-          >
-            <LogOut className="h-5 w-5 text-muted-foreground" />
-          </Button>
+          {/* PROFILE MENU */}
+          <ProfileMenu />
         </div>
       </header>
 
