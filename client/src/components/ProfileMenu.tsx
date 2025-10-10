@@ -119,22 +119,28 @@ export function ProfileMenu() {
     }
 
     try {
+      // Update via API
+      await apiRequest("/api/profile", "PATCH", {
+        userId: user?.id,
+        baselineIncome: incomeForm,
+      });
+
       // Update in localStorage
       const profileData = localStorageManager.getProfile();
       if (profileData) {
         const updated = { ...profileData, baselineIncome: incomeForm };
         localStorageManager.setProfile(updated);
-        
-        toast({
-          title: "Income Updated",
-          description: "Your monthly salary has been updated",
-        });
-        
-        setShowUpdateIncome(false);
-        
-        // Invalidate queries to refresh data
-        queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
       }
+        
+      toast({
+        title: "Income Updated",
+        description: "Your monthly salary has been updated",
+      });
+        
+      setShowUpdateIncome(false);
+        
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
     } catch (error: any) {
       toast({
         title: "Error",

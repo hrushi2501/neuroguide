@@ -155,6 +155,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   });
 
+  app.patch("/api/profile", async (req, res) => {
+    try {
+      const { userId, baselineIncome } = req.body;
+      if (!userId) {
+        return res.status(400).json({ error: "userId is required" });
+      }
+      
+      // Get existing profile
+      const existingProfile = await storage.getProfile(userId);
+      if (!existingProfile) {
+        return res.status(404).json({ error: "Profile not found" });
+      }
+      
+      // Update profile with new income
+      const updates: any = {};
+      if (baselineIncome !== undefined) {
+        updates.baselineIncome = baselineIncome;
+      }
+      
+      const updatedProfile = await storage.updateProfile(userId, updates);
+      if (!updatedProfile) {
+        return res.status(404).json({ error: "Failed to update profile" });
+      }
+      const { passwordHash: _, ...profileWithoutPassword } = updatedProfile;
+      res.json(profileWithoutPassword);
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
   // Settings routes
   app.get("/api/settings", async (req, res) => {
     try {
