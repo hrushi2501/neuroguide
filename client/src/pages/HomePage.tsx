@@ -71,7 +71,9 @@ export default function HomePage() {
     .filter((t) => parseFloat(t.amount) > 0)
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
-  const balance = totalIncome - totalExpenses;
+  // Calculate balance: initial balance + income - expenses
+  const initialBalance = parseFloat(profile?.currentBalance || "0");
+  const balance = initialBalance + totalIncome - totalExpenses;
   const monthlyIncome =
     totalIncome > 0 ? totalIncome : parseFloat(profile?.baselineIncome || "0");
 

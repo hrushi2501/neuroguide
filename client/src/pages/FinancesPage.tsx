@@ -221,6 +221,7 @@ export default function FinancesPage() {
   const { toast } = useToast();
   const { isCalmMode } = useCalmMode();
 
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -242,7 +243,9 @@ export default function FinancesPage() {
   });
 
   useEffect(() => {
+    const profileData = localStorageManager.getProfile();
     const tx = localStorageManager.getTransactions();
+    setProfile(profileData);
     setTransactions(tx);
     setBills([
       {
@@ -422,7 +425,9 @@ export default function FinancesPage() {
     .filter((t) => parseFloat(t.amount) < 0)
     .reduce((s, t) => s + Math.abs(parseFloat(t.amount)), 0);
 
-  const balance = totalIncome - totalExpenses;
+  // Calculate balance: initial balance + income - expenses
+  const initialBalance = parseFloat(profile?.currentBalance || "0");
+  const balance = initialBalance + totalIncome - totalExpenses;
   const trend = balance >= 0 ? "up" : "down";
 
   const summaryChartData = useMemo(() => {
