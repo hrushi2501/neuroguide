@@ -10,6 +10,23 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Updates (October 2025)
 
+### Latest Enhancements (October 10, 2025)
+- **INTERACTIVE NEURODIVERGENT ASSESSMENT**: Completely redesigned onboarding quiz with 12 comprehensive questions
+  - A/B/C/D multiple choice format for intuitive selection
+  - Questions cover reading habits, task execution, sensory processing, emotional regulation, and time management
+  - Smart scoring system: A → ADHD traits, B → Dyslexia traits, C → Anxiety traits, D → Neurotypical
+  - Adaptive settings automatically configured based on dominant profile
+  - Clean, accessible radio button-style UI with visual feedback and progress tracking
+- **ENHANCED CALM MODE TRANSITION**: Beautiful 1.4-second animated transition effect
+  - Translucent radial gradient overlay (teal/lavender for calm mode, subtle gray for normal mode)
+  - Animated mode indicator text that scales and fades elegantly
+  - Respects prefers-reduced-motion accessibility preference
+  - Pointer-events-none overlay ensures no interaction blocking
+- **SECURITY IMPROVEMENTS**: Fixed authentication data persistence and cross-account data leakage
+  - Profile data and emergency contacts now properly saved to localStorage after signup/login
+  - Emergency contacts always cleared/overwritten when switching users (prevents stale data)
+  - All authentication errors use generic messages to prevent user enumeration
+
 ### Latest UI/UX Enhancements (October 9, 2025)
 - **NEW CALM COLOR PALETTE**: Implemented soothing color scheme with teal, lavender, and sage tones
   - Light mode: Soft aqua-teal (185 40% 42%), gentle lavender (250 25% 88%), sage green accents (155 22% 88%)
