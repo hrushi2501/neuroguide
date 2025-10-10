@@ -22,49 +22,125 @@ import { localStorageManager } from "@/lib/localStorage";
 const surveyQuestions = [
   {
     id: "q1",
-    text: "I prefer larger text with generous spacing.",
-    trait: "readability",
+    text: "When you're reading something new...",
+    options: [
+      { value: "A", label: "My eyes move ahead before my brain — I lose focus easily." },
+      { value: "B", label: "I struggle to remember or pronounce certain words correctly." },
+      { value: "C", label: "I keep re-reading lines to be sure I understood." },
+      { value: "D", label: "I read smoothly and remember what I read." },
+    ],
   },
   {
     id: "q2",
-    text: "I find animations and moving elements distracting.",
-    trait: "focus",
+    text: "When working on a long task...",
+    options: [
+      { value: "A", label: "I start fast but get distracted midway." },
+      { value: "B", label: "I take time because I mix up letters or notes." },
+      { value: "C", label: "I overthink every detail and check repeatedly." },
+      { value: "D", label: "I work steadily till it's done." },
+    ],
   },
   {
     id: "q3",
-    text: "Complex charts overwhelm me; I prefer simple visuals.",
-    trait: "clarity",
+    text: "When someone gives verbal instructions...",
+    options: [
+      { value: "A", label: "I remember the first few things, then forget the rest." },
+      { value: "B", label: "I remember what they said but forget exact words or spellings later." },
+      { value: "C", label: "I write it down immediately or I'll worry I'll forget." },
+      { value: "D", label: "I can usually recall the instructions easily." },
+    ],
   },
   {
     id: "q4",
-    text: "I like immediate notifications even if frequent.",
-    trait: "immediacy",
+    text: "Your relationship with time is...",
+    options: [
+      { value: "A", label: "What time? I always underestimate it!" },
+      { value: "B", label: "I take longer to read or write than others." },
+      { value: "C", label: "I'm always early because I fear being late." },
+      { value: "D", label: "I manage time pretty well." },
+    ],
   },
   {
     id: "q5",
-    text: "I work best with clear step-by-step instructions.",
-    trait: "guidance",
+    text: "When someone asks you to read aloud...",
+    options: [
+      { value: "A", label: "I get bored or zone out halfway." },
+      { value: "B", label: "I skip or misread words and feel embarrassed." },
+      { value: "C", label: "My heart races, even if I can read fine." },
+      { value: "D", label: "I'm comfortable reading in front of others." },
+    ],
   },
   {
     id: "q6",
-    text: "Which text sample is easiest to read for you?",
-    trait: "readability_choice",
+    text: "When you make a mistake...",
+    options: [
+      { value: "A", label: "I laugh it off and move on quickly." },
+      { value: "B", label: "I get frustrated and try hard not to repeat it." },
+      { value: "C", label: "I dwell on it and replay it in my head." },
+      { value: "D", label: "I learn and move on calmly." },
+    ],
   },
   {
     id: "q7",
-    text: "Do you prefer a simple list or a detailed chart when seeing spending?",
-    trait: "dataViz",
+    text: "How does your mind feel during quiet moments?",
+    options: [
+      { value: "A", label: "Like 10 tabs open and music playing in all." },
+      { value: "B", label: "I visualize random words, letters, or patterns." },
+      { value: "C", label: "Overthinking — silence makes my thoughts louder." },
+      { value: "D", label: "Peaceful, unless something big is happening." },
+    ],
+  },
+  {
+    id: "q8",
+    text: "When learning something new...",
+    options: [
+      { value: "A", label: "I jump in hands-on — reading instructions bores me." },
+      { value: "B", label: "I prefer someone showing me rather than reading text." },
+      { value: "C", label: "I get nervous about doing it wrong and hesitate to start." },
+      { value: "D", label: "I follow steps calmly and learn as I go." },
+    ],
+  },
+  {
+    id: "q9",
+    text: "How do you usually take notes or remember things?",
+    options: [
+      { value: "A", label: "Random doodles, sticky notes, or mental pictures." },
+      { value: "B", label: "Phonetic spellings or colored visuals to recall." },
+      { value: "C", label: "Detailed lists with checkboxes to feel in control." },
+      { value: "D", label: "Regular writing — nothing special." },
+    ],
+  },
+  {
+    id: "q10",
+    text: "When you're under pressure...",
+    options: [
+      { value: "A", label: "I either hyperfocus or completely lose focus." },
+      { value: "B", label: "I mix up letters or forget what I just read." },
+      { value: "C", label: "My body feels tense — heart, stomach, or hands." },
+      { value: "D", label: "I feel normal stress but can handle it." },
+    ],
+  },
+  {
+    id: "q11",
+    text: "During conversations...",
+    options: [
+      { value: "A", label: "I interrupt without meaning to — thoughts come fast." },
+      { value: "B", label: "I sometimes lose track of what word I was going to say." },
+      { value: "C", label: "I second-guess every sentence before I speak." },
+      { value: "D", label: "I speak naturally and stay in the flow." },
+    ],
+  },
+  {
+    id: "q12",
+    text: "How do you feel about school/work tasks?",
+    options: [
+      { value: "A", label: "I get bored easily unless it's something exciting." },
+      { value: "B", label: "Reading/writing tasks drain me more than others." },
+      { value: "C", label: "I overthink deadlines and fear making mistakes." },
+      { value: "D", label: "I manage fine — just regular ups and downs." },
+    ],
   },
 ];
-
-const surveyOptions = [
-  "Strongly Disagree",
-  "Disagree",
-  "Neutral",
-  "Agree",
-  "Strongly Agree",
-];
-const binaryOptions = ["Simple List", "Detailed Chart"];
 
 const surveyAnswersSchema = z
   .object({
@@ -73,8 +149,13 @@ const surveyAnswersSchema = z
     q3: z.string().optional(),
     q4: z.string().optional(),
     q5: z.string().optional(),
-    q6: z.string().optional(), // will be "sampleA"|"sampleB"|"sampleC"
+    q6: z.string().optional(),
     q7: z.string().optional(),
+    q8: z.string().optional(),
+    q9: z.string().optional(),
+    q10: z.string().optional(),
+    q11: z.string().optional(),
+    q12: z.string().optional(),
   })
   .nullable();
 
@@ -99,36 +180,37 @@ function calculateSettings(surveyResult: unknown): AdaptiveSettings {
   if (!parsed.success || !parsed.data) return defaultSettings;
 
   const answers = parsed.data;
-  const scores = { dyslexia: 0, adhd: 0, anxiety: 0 };
-  const pointMap: Record<string, number> = { Agree: 1, "Strongly Agree": 2 };
-
-  scores.dyslexia += pointMap[answers.q1 || ""] || 0;
-  // q6 sample choices: if user picks sample with wider spacing which indicates dyslexia preference
-  if (answers.q6 === "sampleC") scores.dyslexia += 2;
-  scores.adhd += pointMap[answers.q2 || ""] || 0;
-  scores.adhd += pointMap[answers.q5 || ""] || 0;
-  scores.anxiety += pointMap[answers.q3 || ""] || 0;
-  scores.anxiety += pointMap[answers.q4 || ""] || 0;
-
-  let highestProfile: UserProfileType = "normal";
-  let maxScore = 1.9;
-  for (const [profile, score] of Object.entries(scores)) {
-    if (score > maxScore) {
-      maxScore = score;
-      highestProfile = profile as UserProfileType;
+  
+  // Count A, B, C, D responses
+  const counts = { A: 0, B: 0, C: 0, D: 0 };
+  
+  Object.values(answers).forEach((answer) => {
+    if (answer && (answer === "A" || answer === "B" || answer === "C" || answer === "D")) {
+      counts[answer]++;
     }
+  });
+
+  // Find dominant letter
+  let dominantLetter = "D";
+  let maxCount = counts.D;
+  
+  if (counts.A > maxCount) {
+    dominantLetter = "A";
+    maxCount = counts.A;
+  }
+  if (counts.B > maxCount) {
+    dominantLetter = "B";
+    maxCount = counts.B;
+  }
+  if (counts.C > maxCount) {
+    dominantLetter = "C";
+    maxCount = counts.C;
   }
 
-  switch (highestProfile) {
-    case "dyslexia":
-      return {
-        profile: "dyslexia",
-        fontStyle: "dyslexic",
-        density: "spacious",
-        motion: "default",
-        dataViz: "simple",
-      };
-    case "adhd":
+  // Map dominant letter to profile
+  // A → ADHD, B → Dyslexia, C → Anxiety, D → Neurotypical
+  switch (dominantLetter) {
+    case "A":
       return {
         profile: "adhd",
         fontStyle: "normal",
@@ -136,7 +218,15 @@ function calculateSettings(surveyResult: unknown): AdaptiveSettings {
         motion: "reduce",
         dataViz: "simple",
       };
-    case "anxiety":
+    case "B":
+      return {
+        profile: "dyslexia",
+        fontStyle: "dyslexic",
+        density: "spacious",
+        motion: "default",
+        dataViz: "simple",
+      };
+    case "C":
       return {
         profile: "anxiety",
         fontStyle: "normal",
@@ -144,6 +234,7 @@ function calculateSettings(surveyResult: unknown): AdaptiveSettings {
         motion: "reduce",
         dataViz: "simple",
       };
+    case "D":
     default:
       return defaultSettings;
   }
@@ -315,46 +406,6 @@ export default function Onboarding() {
   };
 
   const totalSteps = 3;
-
-  // --------- helper UI: render the interactive sample for q6 ---------
-  function TextSampleButton({
-    id,
-    label,
-    sampleStyle,
-  }: {
-    id: string;
-    label: string;
-    sampleStyle: React.CSSProperties;
-  }) {
-    const selected = surveyAnswers.q6 === id;
-    return (
-      <button
-        onClick={() => handleSurveyChange("q6", id)}
-        className={`w-full rounded-md p-3 border ${selected ? "border-primary bg-primary/10" : "border-border"} text-left`}
-        style={{ display: "flex", gap: 12, alignItems: "center" }}
-        type="button"
-      >
-        <div style={{ flex: 1 }}>
-          <div
-            style={{
-              marginBottom: 6,
-              fontSize: 12,
-              color: "var(--muted-foreground)",
-            }}
-          >
-            {label}
-          </div>
-          <div
-            style={{ padding: 8, borderRadius: 6, background: "var(--card)" }}
-          >
-            <p style={{ margin: 0, ...sampleStyle }}>
-              The quick brown fox jumps over the lazy dog.
-            </p>
-          </div>
-        </div>
-      </button>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -567,86 +618,55 @@ export default function Onboarding() {
 
           {/* STEP 3: improved quiz (one question at a time) */}
           {step === 3 && (
-            <div className="space-y-4 animate-in fade-in">
-              <CardTitle>Personalize Your Experience</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                We'll ask a few quick questions — one at a time.
-              </p>
+            <div className="space-y-6 animate-in fade-in">
+              <div>
+                <CardTitle>Personalize Your Experience</CardTitle>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Question {qIndex + 1} of {surveyQuestions.length}
+                </p>
+              </div>
 
               {/* render current question */}
-              <div className="mt-4">
+              <div className="space-y-4">
                 {(() => {
                   const q = surveyQuestions[qIndex];
                   if (!q) return <div>Done</div>;
 
-                  // Special interactive question for q6 (text samples)
-                  if (q.id === "q6") {
-                    return (
-                      <div className="space-y-3">
-                        <Label className="font-medium">{q.text}</Label>
-                        <div className="grid gap-3 md:grid-cols-3">
-                          <TextSampleButton
-                            id="sampleA"
-                            label="Small text, tight spacing"
-                            sampleStyle={{ fontSize: 12, lineHeight: 1.05 }}
-                          />
-                          <TextSampleButton
-                            id="sampleB"
-                            label="Medium text, medium spacing"
-                            sampleStyle={{ fontSize: 14, lineHeight: 1.25 }}
-                          />
-                          <TextSampleButton
-                            id="sampleC"
-                            label="Larger text, wide spacing"
-                            sampleStyle={{ fontSize: 16, lineHeight: 1.6 }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  // q7 is binary choice
-                  if (q.id === "q7") {
-                    return (
-                      <div>
-                        <Label className="font-medium">{q.text}</Label>
-                        <div className="grid grid-cols-2 gap-2 mt-3">
-                          {binaryOptions.map((opt) => (
-                            <Button
-                              key={opt}
-                              variant={
-                                surveyAnswers[q.id] === opt
-                                  ? "default"
-                                  : "outline"
-                              }
-                              onClick={() => handleSurveyChange(q.id, opt)}
-                            >
-                              {opt}
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  // default Likert-style question
                   return (
-                    <div>
-                      <Label className="font-medium">{q.text}</Label>
-                      <div className="grid grid-cols-5 gap-2 mt-3">
-                        {surveyOptions.map((opt) => (
-                          <Button
-                            key={opt}
-                            variant={
-                              surveyAnswers[q.id] === opt
-                                ? "default"
-                                : "outline"
-                            }
-                            onClick={() => handleSurveyChange(q.id, opt)}
-                            className="py-2 text-xs"
+                    <div className="space-y-4">
+                      <Label className="text-lg font-medium">{q.text}</Label>
+                      <div className="space-y-3">
+                        {q.options.map((option) => (
+                          <button
+                            key={option.value}
+                            onClick={() => handleSurveyChange(q.id, option.value)}
+                            className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
+                              surveyAnswers[q.id] === option.value
+                                ? "border-primary bg-primary/5"
+                                : "border-border hover:border-primary/50 hover-elevate"
+                            }`}
+                            data-testid={`quiz-option-${option.value}`}
                           >
-                            {opt}
-                          </Button>
+                            <div className="flex items-start gap-3">
+                              <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center mt-0.5 ${
+                                surveyAnswers[q.id] === option.value
+                                  ? "border-primary bg-primary"
+                                  : "border-border"
+                              }`}>
+                                {surveyAnswers[q.id] === option.value && (
+                                  <div className="w-3 h-3 bg-primary-foreground rounded-full" />
+                                )}
+                              </div>
+                              <div className="flex-1">
+                                <span className="font-medium text-foreground">
+                                  {option.value}.
+                                </span>{" "}
+                                <span className="text-muted-foreground">
+                                  {option.label}
+                                </span>
+                              </div>
+                            </div>
+                          </button>
                         ))}
                       </div>
                     </div>
