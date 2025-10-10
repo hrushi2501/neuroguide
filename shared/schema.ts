@@ -145,7 +145,7 @@ export type InsertProfile = z.infer<typeof insertProfileSchema>;
 export type Profile = typeof profiles.$inferSelect;
 
 // Signup schema with password validation
-export const signupSchema = insertProfileSchema.extend({
+export const signupSchema = insertProfileSchema.omit({ userId: true }).extend({
   password: z.string()
     .min(8, "Password must be at least 8 characters")
     .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
