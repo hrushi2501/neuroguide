@@ -189,61 +189,67 @@ export default function Onboarding() {
       emergencyContacts: p.emergencyContacts.filter((_, i) => i !== index),
     }));
 
+  // Validate step 1 (welcome page) before proceeding
+  const validateStep1 = (): boolean => {
+    // Check required fields
+    if (!formData.username || !formData.password || !formData.email) {
+      toast({
+        title: "Missing Information",
+        description: "Please enter username, email, and password",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    if (!formData.baselineIncome || !formData.currentBalance) {
+      toast({
+        title: "Missing Financial Information",
+        description: "Please enter your monthly salary and current balance",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    // Validate password strength (backend requires: min 8 chars, uppercase, lowercase, number)
+    if (formData.password.length < 8) {
+      toast({
+        title: "Weak Password",
+        description: "Password must be at least 8 characters",
+        variant: "destructive",
+      });
+      return false;
+    }
+    if (!/[A-Z]/.test(formData.password)) {
+      toast({
+        title: "Weak Password",
+        description: "Password must contain at least one uppercase letter",
+        variant: "destructive",
+      });
+      return false;
+    }
+    if (!/[a-z]/.test(formData.password)) {
+      toast({
+        title: "Weak Password",
+        description: "Password must contain at least one lowercase letter",
+        variant: "destructive",
+      });
+      return false;
+    }
+    if (!/[0-9]/.test(formData.password)) {
+      toast({
+        title: "Weak Password",
+        description: "Password must contain at least one number",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    return true;
+  };
+
   const handleSubmit = async () => {
     try {
-      // Validate required fields
-      if (!formData.username || !formData.password || !formData.email) {
-        toast({
-          title: "Missing Information",
-          description: "Please enter username, email, and password",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      if (!formData.baselineIncome || !formData.currentBalance) {
-        toast({
-          title: "Missing Financial Information",
-          description: "Please enter your salary and current balance",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Validate password strength (backend requires: min 8 chars, uppercase, lowercase, number)
-      if (formData.password.length < 8) {
-        toast({
-          title: "Weak Password",
-          description: "Password must be at least 8 characters",
-          variant: "destructive",
-        });
-        return;
-      }
-      if (!/[A-Z]/.test(formData.password)) {
-        toast({
-          title: "Weak Password",
-          description: "Password must contain at least one uppercase letter",
-          variant: "destructive",
-        });
-        return;
-      }
-      if (!/[a-z]/.test(formData.password)) {
-        toast({
-          title: "Weak Password",
-          description: "Password must contain at least one lowercase letter",
-          variant: "destructive",
-        });
-        return;
-      }
-      if (!/[0-9]/.test(formData.password)) {
-        toast({
-          title: "Weak Password",
-          description: "Password must contain at least one number",
-          variant: "destructive",
-        });
-        return;
-      }
-
+      // All validation already done in step 1
       const adaptiveSettings = calculateSettings(surveyAnswers);
       
       // Store adaptive settings locally
@@ -697,7 +703,16 @@ export default function Onboarding() {
                 </Button>
               )}
               <Button
-                onClick={() => setStep(step + 1)}
+                onClick={() => {
+                  // Validate step 1 before proceeding
+                  if (step === 1) {
+                    if (validateStep1()) {
+                      setStep(step + 1);
+                    }
+                  } else {
+                    setStep(step + 1);
+                  }
+                }}
                 className="flex-1"
                 disabled={step === 1 && !formData.username}
               >
