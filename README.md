@@ -2,6 +2,8 @@
 
 FinGuide is a neurodivergent-first fintech web application designed to help users manage their finances with cognitive-adaptive UI, AI-powered budgeting, and task management tools. The application prioritizes accessibility for users with ADHD, dyslexia, and anxiety.
 
+[How much belongs on a budgeting screen?](https://www.hrushi.tech/projects/finguide/) Notes from prototyping FinGuide with Replit Agent.
+
 ## Features
 
 - 🧠 **Adaptive UI**: Three UI modes (Default, Simplify, Visual) that adapt based on stress detection
